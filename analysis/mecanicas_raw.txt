@@ -1,0 +1,2382 @@
+
+======================================================================
+##### Coin #####
+======================================================================
+  F: public class Coin : MonoBehaviour
+  F: public const int MaxTier = 10;
+  F: public static readonly List<Coin> ActiveCoins;
+  F: private bool isHeld;
+  F: public int level;
+  F: public int baseIncome;
+  [Header("Gravity & Physics Settings")]
+  F: public float baseGravityScale;
+  F: public float fallGravityMultiplier;
+  [Tooltip("Ic ice girmis coinlerin birbirinden ayrilirken alabilecegi en yuksek hiz (m/s). Unity varsayilani 10: ust uste binmis bir yigin (baglanti kopmasi/arka
+  F: public float maxDepenetrationVelocity;
+  [Header("Trampoline Bounce Settings")]
+  F: public float basePadBounceSpeed;
+  F: public float maxPadBounceSpeed;
+  F: public float speedIncreasePerBounce;
+  F: public float wallBounceSpeed;
+  F: public float minSpeed;
+  [Header("Wall Bounce Limits")]
+  [Tooltip("Pad olmayan yuzeylere (duvar vb.) carpinca coin'in normal (yuzeyden uzaklasan) hiz bilesenine uygulanan carpan. 1 = fizik motorunun sekmesi aynen kali
+  F: private float wallBounceDamping;
+  [Tooltip("Duvar sekmesinden sonra coin'in cikabilecegi maksimum hiz.")]
+  F: private float maxWallBounceSpeed;
+  [Tooltip("Duvara carpinca yuzeyden uzaklasan hizin ulasacagi minimum deger (m/s). Egimli duvarda kaymayi engeller; 0 = kapali.")]
+  F: private float minWallBounceAway;
+  [Header("Resting On Pad")]
+  [Tooltip("Coin pad uzerinde bu hizin altinda (m/s) temas halinde kalirsa 'durdu' sayilir ve pad'den tekrar firlatilir.")]
+  F: private float padRestSpeed;
+  [Tooltip("Pad uzerinde durma suresi (sn) bunu asarsa OnCollisionEnter beklenmeden pad sekmesi tetiklenir.")]
+  F: private float padRestTime;
+  F: private float padRestTimer;
+  [Tooltip("Contact normal.y bu degerin altindaysa coin pad'in ALTINDA sayilir (-1 = tam altta).")]
+  F: private float underPadNormalY;
+  [Tooltip("Coin pad'in altinda bu kadar saniye (net) temasta kalirsa makineye geri alinir. Temas kesilince sayac yavasca azalir, titreyen coin'de sifirlanmaz.")]
+  F: private float underPadLimit;
+  F: private float underPadTimer;
+  [Header("3D Spin / Visual Settings")]
+  F: public float spinTorqueOnBounce;
+  F: public float horizontalSpinFactor;
+  F: public float maxAngularVelocity;
+  F: public float angularDamping;
+  [Header("Stuck Detection Settings")]
+  F: private bool enableStuckCheck;
+  F: private float stuckTimeThreshold;
+  [Tooltip("Coin bu mesafeden (dünya birimi) fazla uzaklaşmadan stuckTimeThreshold dolarsa takılı sayılır. Hızdan bağımsız: titreşen (jitter) coin de yakalanır.")
+  F: private float stuckRadius;
+  [Tooltip("stuckTimeThreshold dolunca coin once makineye gonderilmez, bu hizda (VelocityChange) yukari/yan rastgele bir yone durtulur. Ust uste binmis coin yigin
+  F: private float stuckNudgeSpeed;
+  [Tooltip("Durtmeye ragmen coin bu kadar saniye (toplam) yerinden oynamazsa makineye geri gonderilir.")]
+  F: private float stuckRespawnTime;
+  F: private float stuckTimer;
+  F: private int stuckNudgeCount;
+  F: private Vector3 stuckAnchor;
+  F: private bool hasStuckAnchor;
+  [Header("Pile Loosening (Yigin Gevsetme)")]
+  [Tooltip("Acik ise: yavas giden ve baska coin'lerle temas halindeki coin kisa araliklarla yukari agirlikli durtulur. Coin yiginlarinda ustteki coin'ler pad'e hi
+  F: private bool enablePileLoosening;
+  [Tooltip("Coin bu hizin (m/s) altindaysa 'yavas' sayilir.")]
+  F: private float pileLooseSpeed;
+  [Tooltip("Yavas + coin temasi bu sure (sn) surerse bir durtme uygulanir.")]
+  F: private float pileLooseInterval;
+  [Tooltip("Durtme gucu (VelocityChange, m/s).")]
+  F: private float pileLooseNudgeSpeed;
+  [Tooltip("Durtmenin yatay rastgelelik miktari (0 = tam yukari, 1 = genis yelpaze).")]
+  F: private float pileLooseSideways;
+  [Header("Crowd Dispersal (Yogun Yigini Dagitma)")]
+  [Tooltip("Acik ise: coin'in cevresinde (crowdRadius) crowdThreshold kadar ya da fazla coin varsa coin yigin merkezinden DISARI dogru itilir, yigin dagilir. Sayi
+  F: private bool enableCrowdDispersal;
+  F: private int crowdThreshold;
+  F: private float crowdRadius;
+  [Tooltip("Komsu sayimi araligi (sn). Her coin rastgele fazla baslar, hepsi ayni karede sorgu yapmaz.")]
+  F: private float crowdScanInterval;
+  [Tooltip("Bu hizin (m/s) ustundeki coin zaten hareket ediyor sayilir, sayim/itme yapilmaz.")]
+  F: private float crowdMaxSpeed;
+  [Tooltip("Dagitma itmesi (VelocityChange, m/s); komsu sayisi arttikca 2 kata kadar artar.")]
+  F: private float crowdDisperseSpeed;
+  [Tooltip("Coin bu kadar saniye (net) yogun yiginin icinde kalip dagilamazsa makineye geri gonderilir (son care). 0 = kapali.")]
+  F: private float crowdRespawnTime;
+  F: private float crowdScanTimer;
+  F: private float crowdedTime;
+  F: private float pileLooseTimer;
+  F: private float lastCoinContactTime;
+  F: private static readonly Collider[] crowdBuffer;
+  [Header("Payout Cooldown")]
+  F: private float payoutCooldown;
+  F: private float lastPayoutTime;
+  F: private float currentPadSpeed;
+  F: protected Rigidbody rb;
+  F: private AudioClip bounceHitClip;
+  [Header("Coin Data Configurations")]
+  F: private GameObject[] coinModels;
+  F: private Gradient[] trailColors;
+  F: private TrailRenderer trailRenderer;
+  [Header("Gölge Ayarları")]
+  F: private Transform shadowTransform;
+  F: private Vector3 shadowOffset;
+  [Header("Producer Spawn Force")]
+  F: private bool overrideSpawnForce;
+  F: private Vector3 spawnForceOverride;
+  [Header("Machine Contact Guard")]
+  [Tooltip("Makineden yeni cikan coin'in kendi makinesine surtunmesi sayilmasin diye, OnRespawn'dan sonra bu sure (sn) temas yok sayilir.")]
+  F: private float machineHitGrace;
+  [Tooltip("Makineye temas halinde coin bu hizin (m/s) altindaysa 'takildi' sayilir.")]
+  F: private float machineStuckSpeed;
+  [Tooltip("Makine uzerinde takili (yavas) temas bu sureyi (sn) asarsa coin makineye geri alinir.")]
+  F: private float machineStayLimit;
+  F: private float machineStayTime;
+  F: private float lastRespawnTime;
+  F: public GameObject[] CoinModels => null;
+  F: public bool isInProducer { get; private set; }
+  F: public bool isMerging { get; private set; }
+  M: private void OnEnable()
+  M: private void OnDisable()
+  M: public void SetHeld(bool held)
+  M: public void UpdateShadow()
+  M: public void SetTrailAllowed(bool allowed)
+  M: public void SetInProducerState(bool inProducer)
+  M: public bool TryGetPhysicsSnapshot(out Vector3 position, out Vector3 velocity, out Vector3 angularVelocity, out float padSpeed)
+  M: public void RestorePhysicsSnapshot(Vector3 velocity, Vector3 angularVelocity, float padSpeed)
+  M: private void ResetStuckTracking()
+  M: public void SetMergingState(bool merging)
+  M: private void Awake()
+  M: public virtual void OnRespawn()
+  F: public Vector3 GetSpawnForce(Vector3 baseForce)
+  M: public void ResetRotation()
+  M: protected virtual void FixedUpdate()
+  M: private void LoosenPileIfCrowded()
+  M: private void DisperseIfCrowded()
+  M: private void CheckIfStuck()
+  M: private void NudgeStuckCoin()
+  M: public virtual int GetIncome()
+  M: protected int CalculateIncomeForLevel(int lvl)
+  M: public void SetLevel(int newLevel)
+  M: private bool IsMachineContact(Collision collision)
+  M: private void SendBackToMachine()
+  M: private void OnCollisionStay(Collision collision)
+  M: private void OnCollisionExit(Collision collision)
+  M: private void TryPadRestBounce(Collision collision)
+  M: protected virtual void OnCollisionEnter(Collision collision)
+  M: private void DampWallBounce(Vector3 normal)
+  M: private void HandlePadHit(Collision collision, ContactPoint contact, Vector3 reflectDirection)
+  M: private void SpinCoinOnBounce()
+  M: public void ResetToSpawn(Vector3 spawnPosition, Vector3 initialImpulse)
+  M: protected virtual void OnPadPayout(BouncePad bouncePad, int income)
+  M: public void PlayIncomeSound()
+  M: private void OnTriggerEnter(Collider collision)
+
+======================================================================
+##### SpecialCoin #####
+======================================================================
+  F: public abstract class SpecialCoin : Coin
+  F: protected SpecialCoinData data;
+  F: protected int cardLevel;
+  F: protected int padHitCount;
+  F: protected bool isFreshSpawn;
+  [Header("Despawn (Feel)")]
+  F: private GameObject despawnVfxPrefab;
+  [Header("Identity (Aura)")]
+  [Tooltip("Special coin'in her zaman gorunen renkli parlama halesi + yukari suzulen kivilcimlar (normal coin'lerden ayirt etmek icin).")]
+  F: private bool showAura;
+  [Tooltip("Hale capi (dunya birimi).")]
+  F: private float auraSize;
+  F: private float auraPulseSpeed;
+  F: private float auraPulseAmount;
+  F: private float auraAlpha;
+  [Tooltip("Saniyede kivilcim sayisi (0 = yok).")]
+  F: private float sparklesPerSecond;
+  F: private Transform aura;
+  F: private SpriteRenderer auraRenderer;
+  F: private float sparkleTimer;
+  F: private static Material fxMaterial;
+  F: private static Sprite glowSprite;
+  F: protected const int FxSortingOrder = 500;
+  F: public bool isDespawning { get; private set; }
+  F: protected virtual Color AuraColor => default;
+  F: protected static Material FxMaterial => null;
+  F: protected static Sprite GlowSprite => null;
+  M: private void LateUpdate()
+  M: private void EnsureAura()
+  M: private void SpawnSparkle(Color auraColor)
+  F: protected static Vector3 FxPosition(Vector3 world)
+  M: public void InitializeSpecialCoin(SpecialCoinData specialData, int level, bool isFreshSpawn = true)
+  M: protected virtual void OnSpecialInitialized()
+  M: public string GetCardId()
+  M: public int GetCardLevel()
+  F: public virtual List<float> GetMechanicState()
+  M: public void LoadMechanicState(List<float> state)
+  M: protected virtual void ApplyMechanicState(List<float> state)
+  M: protected virtual void OnStateRestored()
+  M: protected int GetN()
+  M: protected int GetK()
+  M: protected float GetPulseInterval()
+  M: protected float GetDurationTotal()
+  M: protected int GetClimberSpawnBonus()
+  F: private T GetLevelValue<T>(List<T> list, T fallback)
+  M: protected void Despawn()
+
+======================================================================
+##### BouncerCoin #####
+======================================================================
+  F: public class BouncerCoin : SpecialCoin
+  M: public override int GetIncome()
+  M: protected override void OnPadPayout(BouncePad bouncePad, int income)
+
+======================================================================
+##### ClimberCoin #####
+======================================================================
+  F: public class ClimberCoin : SpecialCoin
+  F: private sealed class _003CRoutine_LevelUpAfterDelay_003Ed__10 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public ClimberCoin _003C_003E4__this;
+  F: public _003CRoutine_LevelUpAfterDelay_003Ed__10(int _003C_003E1__state)
+  M: private bool MoveNext()
+  [Header("Level Up (Feel)")]
+  F: private float levelUpDelay;
+  F: private float levelUpBounceScale;
+  F: private float levelUpBounceDuration;
+  F: private GameObject levelUpVfxPrefab;
+  F: private AudioClip levelUpClip;
+  [Header("Hitstop (Feel)")]
+  F: private float hitStopDuration;
+  F: private float hitStopTimeScale;
+  F: private Vector3 baseScale;
+  M: protected override void OnSpecialInitialized()
+  M: protected override void OnPadPayout(BouncePad bouncePad, int income)
+  F: private IEnumerator Routine_LevelUpAfterDelay()
+  M: private void PlayLevelUpFeedback()
+  M: private int GetMaxClimbTier()
+
+======================================================================
+##### MidasCoin #####
+======================================================================
+  F: public class MidasCoin : SpecialCoin
+  F: private float perCoinUpgradeCooldown;
+  F: private GameObject coinLevelUpVfxPrefab;
+  F: private AudioClip levelUpClip;
+  [Header("Self Bounce (Feel)")]
+  F: private float selfBounceScale;
+  F: private float selfBounceDuration;
+  [Header("Impact (Feel)")]
+  [Tooltip("Yukselen coin'in punch-scale siddeti (mevcut olcegin kati).")]
+  F: private float targetPunchScale;
+  F: private float targetPunchDuration;
+  F: private Color goldColor;
+  [Tooltip("Yukselen coin uzerindeki altin flasin olcegi (dunya birimi).")]
+  F: private float flashSize;
+  F: private float ringRadius;
+  F: private float ringDuration;
+  [Tooltip("Midas'tan yukselen coin'e cizilen isinin suresi.")]
+  F: private float beamDuration;
+  [Tooltip("Coin'in ustunde yukari suzulen tier adi yazisi (GOLD!, PLATINUM! ...).")]
+  F: private bool showTierText;
+  [Header("Hitstop / Shake / Audio (Feel)")]
+  F: private float impactHitStop;
+  F: private float hitStopTimeScale;
+  [Tooltip("0 = kamera sarsintisi yok.")]
+  F: private float cameraShake;
+  F: private float cameraShakeDuration;
+  [Tooltip("Bu sureden (sn) kisa aralikla yapilan yukseltmeler combo sayilir.")]
+  F: private float comboWindow;
+  [Tooltip("Her combo adiminda SFX pitch artisi.")]
+  F: private float pitchPerCombo;
+  F: private int maxComboSteps;
+  F: private readonly Dictionary<Coin, float> lastUpgradeTime;
+  F: private int remainingTouches;
+  F: private Vector3 baseScale;
+  F: private float lastComboTime;
+  F: private int comboCount;
+  F: protected override Color AuraColor => default;
+  M: protected override void OnSpecialInitialized()
+  F: public override List<float> GetMechanicState()
+  M: protected override void ApplyMechanicState(List<float> state)
+  M: protected override void OnCollisionEnter(Collision collision)
+  M: private void PlayLevelUpFeedback(Coin otherCoin)
+  M: private void PlayLevelUpSound()
+  M: private void ShakeCamera()
+  M: private void SpawnFlash(Vector3 pos)
+  M: private void SpawnRing(Vector3 pos)
+  M: private void SpawnBeam(Vector3 from, Vector3 to)
+
+======================================================================
+##### PinataCoin #####
+======================================================================
+  F: public class PinataCoin : SpecialCoin
+  F: private sealed class _003CRoutine_ExplodeAfterFinalBounce_003Ed__28 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public PinataCoin _003C_003E4__this;
+  F: public _003CRoutine_ExplodeAfterFinalBounce_003Ed__28(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private float maxGrowthMultiplier;
+  F: private float explosionScatterForce;
+  [Header("Idle Shake (Feel)")]
+  [Tooltip("Patlamaya en yakin anda (padHitCount == N) uygulanan maksimum titreme genligi - buyudukce bu deger orantili olarak artar.")]
+  F: private float growthShakeStrength;
+  [Tooltip("Titremenin ornekleme hizi (Perlin noise) - yuksek deger daha hizli/tiz bir titreme verir.")]
+  F: private float idleShakeFrequency;
+  [Header("Explosion Timing (Feel)")]
+  F: private float explosionDelayAfterFinalHit;
+  F: private AudioClip explosionClip;
+  [Header("Focus + Spin (Feel)")]
+  [Tooltip("Merge'deki gibi kameraya yaklasma Z degeri (merge -2 kullanir).")]
+  F: private float focusZ;
+  [Tooltip("Focus sirasinda coin'in mevcut boyuta gore ulasacagi buyume carpani (merge 2.5 kullanir).")]
+  F: private float focusScaleMultiplier;
+  F: private float focusDuration;
+  [Tooltip("Patlamadan once Z ekseninde atilacak tam tur sayisi.")]
+  F: private float spinRotations;
+  F: private float spinDuration;
+  [Tooltip("Donus boyunca titreme genliginin ulasacagi carpan.")]
+  F: private float windUpShakeBoost;
+  [Header("Hitstop (Feel)")]
+  F: private float hitStopDuration;
+  F: private float hitStopTimeScale;
+  F: private Vector3 baseScale;
+  F: private Vector3 growthScale;
+  F: private bool isPrimedToExplode;
+  F: private float shakeBoost;
+  F: private float noiseSeedX;
+  F: private float noiseSeedY;
+  F: private float noiseSeedZ;
+  M: protected override void OnSpecialInitialized()
+  M: protected override void OnStateRestored()
+  M: private void ApplyWorldScale(Vector3 worldScale)
+  M: private void Update()
+  M: public override int GetIncome()
+  M: protected override void OnPadPayout(BouncePad bouncePad, int income)
+  F: private Vector3 GetScaleForHitCount()
+  F: private IEnumerator Routine_ExplodeAfterFinalBounce()
+  M: private void PlayWindUpThenExplode()
+  M: private void Explode()
+
+======================================================================
+##### PulseCoin #####
+======================================================================
+  F: public class PulseCoin : SpecialCoin
+  F: private GameObject shockwaveVfxPrefab;
+  F: private AudioClip pulseActivateClip;
+  [Header("Hitstop (Feel)")]
+  F: private float hitStopDuration;
+  F: private float hitStopTimeScale;
+  [Header("Pulse Grow (Feel)")]
+  F: private float pulseGrowScale;
+  F: private float pulseGrowDuration;
+  F: private float pulseShrinkDuration;
+  F: private float lifetimeElapsed;
+  F: private float pulseTimer;
+  F: private Vector3 baseScale;
+  M: protected override void OnSpecialInitialized()
+  F: public override List<float> GetMechanicState()
+  M: protected override void ApplyMechanicState(List<float> state)
+  M: private void Update()
+  M: private void PlayPulseSequence()
+  M: private void EmitShockwave()
+
+======================================================================
+##### TideCoin #####
+======================================================================
+  F: public class TideCoin : SpecialCoin
+  [Header("Ascension Feedback (Feel)")]
+  F: private GameObject coinLevelUpVfxPrefab;
+  F: private AudioClip ascensionClip;
+  [Header("Hitstop (Feel)")]
+  F: private float hitStopDuration;
+  F: private float hitStopTimeScale;
+  [Header("Ascension Wind-Up (Feel)")]
+  [Tooltip("Ascension dalgasinin Tide'dan ciktigi anlasilsin diye zirvede yayilan shockwave (opsiyonel).")]
+  F: private GameObject shockwaveVfxPrefab;
+  F: private float windUpGrowScale;
+  F: private float windUpGrowDuration;
+  F: private bool isAscending;
+  M: protected override void OnPadPayout(BouncePad bouncePad, int income)
+  M: private void PlayWindUpThenAscend()
+  M: private void TriggerAscension()
+
+======================================================================
+##### BouncePad #####
+======================================================================
+  F: public class BouncePad : MonoBehaviour
+  [Header("Pad Seviyesi")]
+  F: public int level;
+  F: public float scale;
+  F: private static float[] LevelIncomeMultipliers;
+  F: private static float ExtraLevelMultiplierStep;
+  F: private Renderer meshRenderer;
+  F: private Material meshMaterialInstance;
+  [Header("Visual & Animation Target")]
+  F: private Transform padModel;
+  [Header("Mesh De\ufffdi\ufffdtirme Sistemi")]
+  F: private MeshFilter meshFilter;
+  [Tooltip("Oyun ba\ufffd\ufffdnda ve normal duruma d\ufffdn\ufffd\ufffdte kullan\ufffdlacak varsay\ufffdlan mesh.")]
+  F: private Mesh baseMesh;
+  [Tooltip("Bu pad prefab\ufffdn\ufffdn index'i. PadModeData'daki 5 mesh'lik listeden hangi mesh'in kullan\ufffdlaca\ufffd\ufffdn\ufffd belirler.")]
+  F: private int padIndex;
+  [Header("Juice / Esneme Ayarlar\ufffd")]
+  F: private float stretchDistance;
+  F: private float compressDuration;
+  F: private float releaseDuration;
+  [Header("Buff Emission (HDR)")]
+  [Tooltip("_EmissionColor'a atanmadan once buffColor bu deger ile carpilir. Bloom Threshold (URP Volume) genelde 1.0 - carpan olmadan LDR (0-1) renk bloom'a hic 
+  F: private float emissionIntensity;
+  [Header("Guc Alma Punch (orn. Crown transferi ulasinca)")]
+  F: private float powerPunchScale;
+  F: private float powerPunchDuration;
+  F: private int powerPunchVibrato;
+  F: private float powerPunchElasticity;
+  [Header("Enhance (Level Up) Feedback")]
+  [Tooltip("Pad enhance/level up oldugunda spawn edilecek particle (one-shot; pool'a donusu prefabin PoolReturner'i yapar).")]
+  F: private GameObject enhanceVfxPrefab;
+  F: private AudioClip enhanceSFX;
+  F: private Color enhanceFlashColor;
+  [Tooltip("Flash rengi bu deger ile carpilir (HDR - Bloom threshold'unu asmasi icin, bkz. emissionIntensity).")]
+  F: private float enhanceFlashIntensity;
+  [Tooltip("Beyaza cikip eski haline donene kadar gecen sure (tek yon).")]
+  F: private float enhanceFlashDuration;
+  F: private float enhanceScalePunch;
+  F: private float enhanceScalePunchDuration;
+  F: private int enhanceScalePunchVibrato;
+  F: private float enhanceScalePunchElasticity;
+  F: private Vector3 originalLocalPosition;
+  F: private Vector3 originalLocalScale;
+  F: private Tween currentTween;
+  F: private Tween scalePunchTween;
+  F: private Tween enhanceFlashTween;
+  F: private GameObject activeBuffVfxInstance;
+  F: private bool isBuffed;
+  F: private Color activeBuffEmission;
+  M: public static void ApplyRemoteLevelMultipliers(List<float> multipliers, float step)
+  M: private void Awake()
+  M: private void CacheMeshMaterial()
+  M: public void AnimatePadBounce()
+  M: private void OnDestroy()
+  M: public void SetBuffed(bool active, Color buffColor = default(Color), GameObject buffVfxPrefab = null)
+  M: private void StartBuffVisual(Color buffColor, GameObject buffVfxPrefab)
+  M: private void StopBuffVisual()
+  M: private void ApplyPersistentEmission()
+  M: public void PlayEnhanceFeedback()
+  M: private void PlayEnhanceFlash()
+  M: public void PlayPowerReceivedPunch()
+  M: private void PlayScalePunch(float scale, float duration, int vibrato, float elasticity)
+  M: public void SetLevel(int newLevel)
+  M: public void ApplyPadModeMesh(PadModeData padModeData)
+  M: public void ResetToBaseMesh()
+  M: public float GetIncomeMultiplier()
+
+======================================================================
+##### CoinProducer #####
+======================================================================
+  F: public class CoinProducer : MonoBehaviour
+  F: private readonly struct PendingCoin
+  F: public readonly Func<Coin> createCoin;
+  F: public readonly Coin existingCoin;
+  F: public PendingCoin(Func<Coin> createCoin)
+  F: public PendingCoin(Coin existingCoin)
+  F: public Coin Resolve()
+  F: private readonly struct InFlightProduction
+  F: public readonly CancellationTokenSource cts;
+  F: public readonly RigidbodyInterpolation originalInterpolation;
+  F: public InFlightProduction(CancellationTokenSource cts, RigidbodyInterpolation originalInterpolation)
+  F: private struct _003CProcessQueueAsync_003Ed__10 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public CoinProducer _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CProduceOneCoinAsync_003Ed__11 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public CancellationToken cancellationToken;
+  F: public CoinProducer _003C_003E4__this;
+  F: private CancellationTokenSource _003CproductionCts_003E5__2;
+  F: private bool _003Caborted_003E5__3;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private readonly Queue<PendingCoin> pendingCoins;
+  F: private readonly HashSet<Coin> pendingExistingCoins;
+  F: private bool isProducing;
+  F: private CancellationToken destroyToken;
+  F: private float lastProduceTime;
+  F: private readonly Dictionary<Coin, InFlightProduction> inFlight;
+  M: private void Awake()
+  M: public void EnqueueCoins(int count, Func<Coin> createCoin)
+  M: public void ReproduceExistingCoin(Coin coin)
+  M: private void StartProcessingIfIdle()
+  M: private UniTaskVoid ProcessQueueAsync(CancellationToken cancellationToken)
+  M: private UniTask ProduceOneCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: public void CancelAllProductions()
+  M: public void AbortInFlightProductions()
+
+======================================================================
+##### MachineManager #####
+======================================================================
+  F: public class MachineManager : MonoBehaviour
+  F: private MachineCardData activeMachineData;
+  F: private int activeMachineLevel;
+  [Header("Sahne")]
+  [Tooltip("Sahnedeki 'Machines' GameObject'i - 8 makinenin hepsi bunun altinda onceden yerlestirilmis cocuklar olarak durur.")]
+  F: private Transform machinesRoot;
+  F: private readonly Dictionary<MachineType, MachineVisual> visualsByType;
+  F: private MachineVisual activeVisual;
+  F: public static MachineManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void BuildVisualRegistry()
+  M: public void OnMachineEquipped(string cardId)
+  M: public void InitializeFreshStage()
+  M: public void InitializeFromLoad(SaveData data)
+  M: public void RefreshLevelIfEquipped(string cardId)
+  M: public void CaptureSaveState(SaveData data)
+  M: private int ResolveSavedCounter(SaveData data)
+  M: private float ResolveSavedTimer(SaveData data)
+  M: private bool ResolveSavedFlag(SaveData data)
+  M: private void ResolveSavedRefineryTimers(SaveData data, out float timer1, out float timer2)
+  M: private void ActivateVisual(bool isFreshActivation, int savedCounter = 0, float savedTimer = 0f, bool savedFlag = false, float savedTimer1 = 0f, float savedTimer2 = 0f)
+  M: public void OnCoinSpawned(Coin coin)
+  M: public void OnSpecialCoinSpawned()
+  M: public void OnMergePerformed()
+  F: public MachineVisual GetActiveVisual()
+  F: public Vector3 GetActiveSpawnOrigin()
+  M: public bool HasPendingFreeMerge()
+  M: public void ConsumeFreeMerge()
+  M: public int ResolveAddCoinBonusCount()
+  M: private int LevelIndex()
+  F: private MachineCardData ResolveMachineData(string cardId)
+  M: private int ResolveLevel(MachineCardData data)
+  M: private static int GetValue(List<int> list, int idx, int fallback)
+
+======================================================================
+##### BoosterWheel #####
+======================================================================
+  F: public class BoosterWheel : MonoBehaviour
+  F: public enum SpinDirection
+  [Header("Donus")]
+  F: private SpinDirection direction;
+  [Tooltip("Derece / saniye. Sabit deger: tum seviyelerde bu prefab degeri kullanilir.")]
+  F: private float rotationSpeed;
+  [Tooltip("Donus ekseni (local). Oyun Z'si sabit oldugu icin varsayilan Z.")]
+  F: private Vector3 localAxis;
+  [Header("Firlatma")]
+  [Tooltip("Coin'in carktan cikis hizi.")]
+  F: private float launchSpeed;
+  [Tooltip("Teget yone eklenen dis (normal) bilesen orani. 0 = tam teget.")]
+  F: private float outwardBlend;
+  F: private float spinTorque;
+  [Header("Hit Feedback")]
+  F: private GameObject hitVfxPrefab;
+  F: private AudioClip hitClip;
+  F: private float hitClipVolume;
+  F: private float hitCooldown;
+  F: private Rigidbody body;
+  F: private float lastHitTime;
+  F: private float SignedSpeed => 0f;
+  M: private void Awake()
+  M: public void Configure(LevelObjectConfig config)
+  M: private void FixedUpdate()
+  M: private void OnCollisionEnter(Collision collision)
+  M: private void PlayHit(Vector3 point)
+
+======================================================================
+##### Flipper #####
+======================================================================
+  F: public class Flipper : MonoBehaviour
+  F: private enum Phase
+  F: private struct IgnoredCoin
+  F: public Collider[] coinColliders;
+  F: public float until;
+  [Header("Pivot Donusu (local Z, derece)")]
+  [Tooltip("Bekleme acisi (baslangic local rotasyonuna eklenir).")]
+  F: private float restAngle;
+  [Tooltip("Vurus aninda savrululan aci. Sol/sag flipper icin isareti ters verin.")]
+  F: private float hitAngle;
+  [Tooltip("Rest -> Hit donus hizi (derece/sn).")]
+  F: private float swingSpeed;
+  [Tooltip("Hit -> Rest geri donus hizi (derece/sn).")]
+  F: private float returnSpeed;
+  [Tooltip("Vurustan sonra hit pozisyonunda bekleme (sn).")]
+  F: private float holdDuration;
+  [Header("Firlatma")]
+  [Tooltip("Flipper'in (local) vurus yuzeyi yonu. Coin bu yuzun ustundeyse vurulur.")]
+  F: private Vector3 localHitNormal;
+  [Tooltip("Tetikleme sadece flipper local X'i bu degerin ustundeki temaslarda calisir (pivot'tan itibaren, olceksiz). Bas kismi bunun altinda kalir: oraya carpan
+  F: private float triggerStartLocalX;
+  F: private float launchSpeed;
+  [Tooltip("Firlatma yonunun dunya yukarisina cekilme orani (0 = tam yuzey normali).")]
+  F: private float upBias;
+  F: private float spinTorque;
+  [Tooltip("Flipper'a temas eden herhangi bir coin'in cikabilecegi en yuksek hiz = launchSpeed x bu carpan. Donen flipper (ozellikle kol ucu) temastaki coin'lere 
+  F: private float maxSpeedMultiplier;
+  [Tooltip("Ayni coin'e art arda vurmayi engelleyen minimum aralik (sn).")]
+  F: private float hitCooldown;
+  [Header("Hit Feedback")]
+  F: private GameObject hitVfxPrefab;
+  F: private AudioClip hitClip;
+  F: private float hitClipVolume;
+  [Tooltip("Vurustan sonra o coin ile flipper'in carpismasi bu kadar sn kapatilir: donen kinematic flipper temas suruyorsa coin'e ekstra hiz bindirir (kolun ucund
+  F: private float ignoreCoinAfterHitSeconds;
+  F: private readonly List<IgnoredCoin> ignoredCoins;
+  F: private Collider[] ownColliders;
+  F: private Rigidbody body;
+  F: private Quaternion baseLocalRotation;
+  F: private Phase phase;
+  F: private float currentAngle;
+  F: private float holdTimer;
+  F: private float lastHitTime;
+  F: private float direction;
+  F: private float RestAngle => 0f;
+  F: private float HitAngle => 0f;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: public void Configure(LevelObjectConfig config)
+  M: private void OnDisable()
+  M: private void SetIgnore(Collider[] coinColliders, bool ignore)
+  M: private void UpdateIgnoredCoins()
+  M: private void FixedUpdate()
+  F: private Quaternion LocalRotationAt(float angle)
+  M: private void ApplyAngle()
+  M: private void ClampCoinSpeed(Collision collision)
+  M: private void OnDrawGizmosSelected()
+  M: private void OnCollisionStay(Collision collision)
+  M: private void OnCollisionExit(Collision collision)
+  M: private void OnCollisionEnter(Collision collision)
+
+======================================================================
+##### CoinBarrier #####
+======================================================================
+  F: public class CoinBarrier : MonoBehaviour
+  F: private class CoinState
+  F: public Collider[] colliders;
+  F: public bool collisionEnabled;
+  F: public bool initialized;
+  F: public int lastSeenFrame;
+  [Tooltip("Bos birakilirsa bu objedeki ve child'lardaki tum Collider'lar kullanilir.")]
+  F: private Collider[] barrierColliders;
+  [Tooltip("True = tek yonlu (coin alttan gecer, ustten dusemez). False = iki tarafi da kapatir, coin hicbir yonden gecemez.")]
+  F: private bool oneWay;
+  [Tooltip("Coin icerde sayilmadan once bariyerin altinda olmasi gereken ek guvenlik payi (dunya birimi).")]
+  F: private float enterMargin;
+  [Tooltip("Istege bagli: coin'in bariyerden sekme davranisi (ornegin Ball.physicMaterial). Bos = collider'in kendi materyali.")]
+  F: private PhysicsMaterial barrierMaterial;
+  [Header("Hit Feedback (coin bariyere carpinca)")]
+  [Tooltip("Carpisma noktasinda oynatilacak one-shot particle (pool'a donusu prefabin PoolReturner'i yapar). Bos = oynatilmaz.")]
+  F: private GameObject hitVfxPrefab;
+  [Tooltip("Carpma sesi. Bos = ses calinmaz.")]
+  F: private AudioClip hitClip;
+  F: private float hitClipPitchVariation;
+  F: private float hitClipVolume;
+  [Tooltip("Ust uste carpmalarda particle/ses spam'ini engelleyen minimum aralik (sn).")]
+  F: private float hitCooldown;
+  F: private float lastHitTime;
+  [Header("Particle Fit (bariyer genisligine gore)")]
+  [Tooltip("Particle prefab'inin tasarlandigi bariyer genisligi (dunya birimi). Gercek genislik/bu deger = carpan.")]
+  F: private float referenceWidth;
+  [Tooltip("Emission (rateOverTime) ve maxParticles de genislik carpani kadar artsin.")]
+  F: private bool scaleEmission;
+  F: private bool particlesFitted;
+  F: private readonly Dictionary<Coin, CoinState> _states;
+  F: private readonly List<Coin> _removeBuffer;
+  M: public void SetOneWay(bool value)
+  M: public void PlayHit(Vector3 point)
+  M: private void FitParticlesToWidth()
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void OnDisable()
+  M: private void FixedUpdate()
+  M: private void PruneInactiveCoins(int frame)
+  M: private void SetCollision(CoinState state, bool enabled)
+  M: private static bool IsOverBarrier(Vector3 position, float depth, Vector3 up, Bounds barrierBounds)
+  F: private Bounds GetBarrierBounds()
+  M: private static float ProjectExtents(Vector3 extents, Vector3 direction)
+
+======================================================================
+##### Safe #####
+======================================================================
+  F: public class Safe : MonoBehaviour
+  [Tooltip("Kalan vurus sayisinin yazildigi text.")]
+  F: private TMP_Text counterText;
+  [Tooltip("Sarsilan obje (bos = bu obje).")]
+  F: private Transform shakeTarget;
+  F: private float shakeScalePunch;
+  F: private float shakeRotationPunch;
+  F: private float shakeDuration;
+  [Header("Acilma")]
+  [Tooltip("Kapi (local Y rotasyonuyla acilir; kapali hali baslangic rotasyonu).")]
+  F: private Transform door;
+  [Tooltip("Kapinin tam acik local Y acisi.")]
+  F: private float doorOpenAngleY;
+  [Tooltip("Odulun gorunecegi nokta (Safe'in icinde; bos = Safe'in merkezi).")]
+  F: private Transform rewardAnchor;
+  [Tooltip("Acilirken Safe'in geldigi dunya Z'si.")]
+  F: private float openWorldZ;
+  F: private float openScale;
+  F: private float moveToCenterDuration;
+  F: private float doorOpenDuration;
+  [Tooltip("Odul verildikten sonra kapinin kapanmadan once bekledigi sure.")]
+  F: private float rewardHoldDuration;
+  F: private float doorCloseDuration;
+  F: private float exitDuration;
+  [Tooltip("Coin odulunde Safe'in ekran ortasinda kuculup yok olma suresi.")]
+  F: private float vanishDuration;
+  [Header("Odul Gorselleri (Safe'in icinde, baslangicta kapali)")]
+  [Tooltip("Cash / CashPercentOfGoal / FreeAddCoin oduller icin.")]
+  F: private GameObject cashRewardVisual;
+  [Tooltip("Gem odulu icin.")]
+  F: private GameObject gemRewardVisual;
+  [Tooltip("x2 Speed / x2 Cash bonus oduller icin.")]
+  F: private GameObject x2RewardVisual;
+  [Tooltip("x2 disindaki oduller: gorsel, odul verilmeden once bu kadar sn gorunur.")]
+  F: private float rewardShowDuration;
+  [Tooltip("Sadece x2 odulu: gorsel kapi acilinca bu kadar dunya biriminde kameraya dogru (-Z) gelir.")]
+  F: private float rewardPopDistance;
+  F: private float rewardPopMoveDuration;
+  [Tooltip("Gorselin hizlica buyudugu en yuksek scale carpani.")]
+  F: private float rewardPopScaleUp;
+  F: private float rewardPopScaleUpDuration;
+  [Tooltip("Buyuduktan sonra kuculup kapandigi sure.")]
+  F: private float rewardPopScaleDownDuration;
+  [Header("Feedback")]
+  F: private AudioClip hitClip;
+  F: private float hitClipVolume;
+  F: private AudioClip openClip;
+  [Tooltip("Coin carpinca temas noktasinda oynayan particle prefab'i (kendi kendine yok olmali). Bos = efekt yok.")]
+  F: private GameObject hitVfxPrefab;
+  [Header("Acilma Guclendirme")]
+  [Tooltip("Kapi acilinca Safe'in 'pat' diye buyuyup geri donme siddeti (baseScale orani).")]
+  F: private float openPunchScale;
+  [Tooltip("Kapi acilinca kamera sarsilma siddeti (0 = kapali).")]
+  F: private float openCameraShake;
+  F: private float openCameraShakeDuration;
+  [Tooltip("Kapi acilinca ekstra kisa hit stop (0 = kapali).")]
+  F: private float openHitStopDuration;
+  F: private Vector3 baseScale;
+  F: private Quaternion baseRotation;
+  F: private Vector3 doorBaseEuler;
+  F: private bool opening;
+  F: private Vector3 lastContactPoint;
+  F: private bool hasContactPoint;
+  F: private Transform Target => null;
+  M: private void Awake()
+  M: public void SetProgress(int remaining, int total)
+  M: public void PlayHit(int remaining, int total)
+  M: public void PlayOpen(SafeRewardKind? kind, Action<Vector3> onDoorOpened, Action onVanish = null)
+  F: private GameObject GetRewardVisual(SafeRewardKind? kind)
+  M: private void PlayOpenImpact(Transform target, Camera cam)
+  F: private static Vector3 ViewportPointOnPlane(Camera cam, Vector2 viewport, float z, Vector3 fallback)
+  M: private void OnCollisionEnter(Collision collision)
+  M: private void OnDestroy()
+
+======================================================================
+##### CoinLifecycleController #####
+======================================================================
+  F: public class CoinLifecycleController
+  F: private readonly GameObject coinPrefab;
+  F: private readonly CoinProducer coinProducer;
+  F: private readonly AudioClip mergeSound;
+  F: private readonly GameObject ownerGameObject;
+  F: private readonly Action onMergeComplete;
+  F: private readonly float mergeSpecialScatterForce;
+  F: private readonly List<Coin> activeCoins;
+  F: private readonly List<Coin> pendingMergedCoins;
+  F: private int addCoinSpawnCounter;
+  F: private readonly List<Sequence> activeMergeSequences;
+  F: public CoinLifecycleController(GameObject coinPrefab, CoinProducer coinProducer, AudioClip mergeSound, GameObject ownerGameObject, Action onMergeComplete, float mergeSpecialScatterForce = 6f)
+  F: public List<CoinSaveEntry> GetActiveCoinSaveEntries()
+  M: public void ClearActiveCoins()
+  M: public void RemoveActiveCoin(Coin coin)
+  M: public int GetHighestCoinLevel()
+  M: public int GetSpawnCoinLevel()
+  F: private Vector3 GetActiveSpawnOrigin()
+  M: public void CheckAndUpgradeLowLevelCoins(bool notifySurge = true)
+  M: public void SpawnCoinDirectly()
+  M: public void SpawnCoinWithLevel(int targetLevel)
+  M: public void SpawnCoinsOverTime(int count)
+  F: private Coin SpawnCoin(int targetLevel)
+  F: public List<Coin> SpawnHeldCoins(Vector3 position, int count)
+  M: public void ReleaseHeldCoins(List<Coin> coins, float planeZ, float scatterForce)
+  M: public void SpawnScatteredCoins(Vector3 position, int count, float scatterForce, float spawnOffset = 0f)
+  M: public void SpawnCoinFromSaveEntry(CoinSaveEntry entry)
+  M: public void SpawnCoinDirectlyWithSpecialChance()
+  F: private Coin CreateCoinWithSpecialBonus()
+  M: private bool RollTierUp()
+  M: private void TryEnqueueBonusSpecialCoin()
+  M: private bool RollSpecialSpawn(out SpecialCoinData specialData, out string equippedCardId)
+  M: private void ApplySpecialInitIfNeeded(Coin coin, SpecialCoinData specialData, string equippedCardId)
+  M: public void TrySpawnDuetDuplicate()
+  M: public void DebugSpawnSpecialCoin(SpecialCoinData data)
+  M: public void RespawnCoinAtProducer(Coin coin)
+  M: public bool HasMergeablePair()
+  M: public bool TryFindMergePair(out Coin coinA, out Coin coinB)
+  M: public bool TryFindHighestMergePair(out Coin coinA, out Coin coinB)
+  M: public void PlayMergeAnimation(Coin coinA, Coin coinB)
+  M: public void CompleteMergeAt(Coin coinA, Coin coinB, Vector3 centerPoint, Vector3 baseScale)
+  M: private void TrySpawnBonusSpecialCoinAtMerge(Vector3 position)
+  M: private void DisableCoinPhysics(Coin coin)
+  M: private void EnableCoinPhysics(Coin coin)
+
+======================================================================
+##### PadModeManager #####
+======================================================================
+  F: public class PadModeManager : MonoBehaviour
+  F: private PadModeData activeModeData;
+  F: private int activeModeLevel;
+  F: private const int MinPadsForCrown = 2;
+  F: private int goldenPadIndex;
+  F: private float goldenTimer;
+  F: private readonly List<int> freshRemainingHits;
+  F: private readonly List<int> surgeRemainingHits;
+  F: private float levyAccumulatedDiscountPercent;
+  F: public static PadModeManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void Update()
+  M: public void OnPadModeEquipped(string cardId)
+  M: public void InitializeFreshStage()
+  M: public void InitializeFromLoad(SaveData data)
+  M: public void RefreshLevelIfEquipped(string cardId)
+  M: public void CaptureSaveState(SaveData data)
+  M: private void RestoreSaveState(SaveData data)
+  M: private void ResetMechanicState()
+  M: private void ActivateModeOnStage()
+  M: private void ClearAllBuffVisuals(Platform stage)
+  M: private void ReapplyBuffVisuals(Platform stage)
+  M: private void SetPadBuffVisual(int padIndex, bool active)
+  M: private void ApplyVisualsToStage(Platform stage)
+  M: private void SelectNewGoldenPad(Platform stage)
+  M: private void PlayCrownTransfer(int fromIndex, int toIndex, Platform stage)
+  M: public void NotifyPadAdded(int padIndex)
+  M: public void NotifyPadEnhanced()
+  M: private void SetBlessedPad(int padIndex)
+  M: public void NotifyGlobalAscension()
+  M: private void EnsureListSize(List<int> list, Platform stage)
+  M: public void NotifyPadPurchaseMade()
+  M: public long ApplyLevyDiscount(long rawCost)
+  M: public float ComputePadModeMultiplier(BouncePad pad)
+  M: private int LevelIndex()
+  F: private List<int> GetActivePadIndices(Platform stage)
+  M: private int GetStageIndexOf(BouncePad pad)
+  F: private PadModeData ResolvePadModeData(string cardId)
+  M: private int ResolveLevel(PadModeData data)
+  M: private static float GetValue(List<float> list, int idx, float fallback)
+  M: private static int GetValue(List<int> list, int idx, int fallback)
+
+======================================================================
+##### Platform #####
+======================================================================
+  F: public class Platform : MonoBehaviour
+  [Header("Bu Platforma Ait BouncePad'ler (S\ufffdras\ufffdyla)")]
+  F: public List<GameObject> bouncePads;
+  [Header("Baslangic Pad Sayisi")]
+  [Tooltip("Bu platforma girildiginde kac pad acik baslasin (varsayilan 1, bazi platformlar 2 ile baslayabilir).")]
+  F: public int startingPadCount;
+  [Header("Kamera")]
+  [Tooltip("Bu platform icin kamera uzakligi carpani (1 = standart). Buyuk platformlarda artir; kamera ortho size'i bununla carpilir.")]
+  F: public float cameraDistanceMultiplier;
+  [Header("Spawn Offset")]
+  [Tooltip("Platform spawn olurken environmentHolder pozisyonuna eklenen kaydirma (x, y). Platform cok asagida/yukarida kaliyorsa ayarla.")]
+  F: public Vector2 spawnOffset;
+  [Header("Coin Barrier")]
+  [Tooltip("Bu platformun tepesindeki tek yonlu bariyer (CoinBarrier script'li obje). StatType.CoinBarrier > 0 iken SetActive(true), degilse false yapilir.")]
+  F: private GameObject coinBarrier;
+  F: private List<GameObject> fallbackSkillBarriers;
+  M: private void OnEnable()
+  M: public void ApplyLevel(LevelConfig level, GameObject boosterWheelPrefab, GameObject flipperPrefab)
+  M: private void OnDisable()
+  M: private void OnStatChanged(StatType type)
+  M: public void RefreshCoinBarrier()
+  F: private List<GameObject> FindUnassignedSkillBarriers()
+  M: public void InitializePads(int activePadCount)
+  M: public void ActivateNextPad(int index)
+  M: private void RefreshPadGatedBarrier()
+  M: public int GetTotalPadCount()
+  M: public bool TryUpgradeNextPad(out int newLevel)
+  F: public List<int> GetPadLevels()
+  M: public void ApplyPadLevels(List<int> levels)
+
+======================================================================
+##### CoinRain #####
+======================================================================
+  F: public class CoinRain : MonoBehaviour
+  F: private class Variant
+  F: public GameObject root;
+  F: public Renderer[] renderers;
+  F: private class Drop
+  F: public Transform pivot;
+  F: public Variant[] variants;
+  F: public Variant active;
+  F: public bool alive;
+  F: public float x;
+  F: public float y;
+  F: public float z;
+  F: public float size;
+  F: public float speed;
+  F: public float spin;
+  F: public float spinSpeed;
+  F: public float tumblePhase;
+  F: public float tumbleSpeed;
+  F: public float drift;
+  F: public float driftPhase;
+  F: private const float WorldHalfHeight = 5f;
+  F: private const float NearZ = 1f;
+  F: private const float FarZ = 20f;
+  F: private CoinRainSettings cfg;
+  F: private GameObject worldRoot;
+  F: private Camera cam;
+  F: private RenderTexture rt;
+  F: private Drop[] drops;
+  F: private MaterialPropertyBlock block;
+  F: private float halfWidth;
+  F: private float time;
+  F: private float spawnAccumulator;
+  F: public static CoinRain Spawn(RectTransform parent, GameObject coinPrefab, CoinRainSettings settings, Transform behind = null)
+  M: private static void FitToCanvas(RectTransform rect, RectTransform host)
+  M: private bool Build(RawImage image, GameObject[] models)
+  F: private Variant CreateVariant(GameObject source, Transform pivot, int layer)
+  M: private void Update()
+  F: private Drop FindFree()
+  M: private void Respawn(Drop d)
+  M: private void Apply(Drop d)
+  M: private static int FindFreeLayer()
+  M: private static void SetLayer(GameObject go, int layer)
+  M: private void OnDestroy()
+
+======================================================================
+##### CoinData #####
+======================================================================
+  F: public class CoinData : ScriptableObject
+  F: public int level;
+  F: public string coinName;
+  F: public Sprite coinSprite;
+  F: public Material trailMaterial;
+
+======================================================================
+##### CoinTierStyle #####
+======================================================================
+  F: public static class CoinTierStyle
+  F: private static string[] defaultNames;
+  F: private static Color[] defaultColors;
+  F: private static string[] Names => null;
+  F: private static Color[] Colors => null;
+  F: public static string[] DefaultNames()
+  F: public static Color[] DefaultColors()
+  F: private static T[] Pick<T>(T[] custom, ref T[] cache, Func<T[]> factory)
+  M: public static string GetName(int level)
+  F: public static Color GetColor(int level)
+
+======================================================================
+##### UpgradeTreeController #####
+======================================================================
+  F: public class UpgradeTreeController : MonoBehaviour
+  F: private const string RemoteConfigsKey = "UpgradeTree_Configs";
+  [Header("Ağaç Yapılandırması (Aşağıdan Yukarıya)")]
+  F: private List<BranchGroup> treeStructure;
+  [Header("Ağaç Kaynağı (ScriptableObject)")]
+  [Tooltip("Boşsa Resources/UpgradeTree asset'i kullanılır. Asset bulunursa yukarıdaki yerel listenin yerine geçer.")]
+  F: private UpgradeTreeAsset treeAsset;
+  F: private readonly HashSet<string> unlockedNodeIds;
+  F: public static UpgradeTreeController Instance { get; private set; }
+  M: private void Awake()
+  M: private void ApplyTreeAsset()
+  M: private void ApplyRemoteConfigOverrides()
+  M: public void LoadSaveData(List<string> savedUnlockedIds)
+  F: public List<string> GetSaveData()
+  M: public bool IsNodeUnlocked(string autoGeneratedId)
+  M: public bool TryUnlockNode(UpgradeNodeData node, string autoGeneratedId, string requiredPreviousNodeId)
+  M: public bool HasAffordableUpgrade()
+  M: public bool IsUpgradePointSaturated()
+  M: private bool CanBuyNode(UpgradeNodeData node, string id, string requiredPreviousId)
+  F: private Dictionary<string, UpgradeNodeData> GetAllNodesWithAutoIds()
+  M: public void DebugUnlockAll()
+  M: public void DebugResetAll()
+  F: public List<BranchGroup> GetTreeStructure()
+
+======================================================================
+##### UpgradeDefinition #####
+======================================================================
+  F: public class UpgradeDefinition : ScriptableObject
+  F: public enum ValueFormat
+  F: private const string ValueColorHex = "28d870";
+  [Header("Kimlik")]
+  F: private string id;
+  F: private StatType statType;
+  [Header("Gorunum")]
+  F: private Sprite icon;
+  F: private string title;
+  [Header("Aciklama")]
+  [Tooltip("{value} = isaretli ve biçimli deger (+5%), {amount} = ham sayi (5). Ikisi de yesil renkle sarilir.")]
+  F: private string descriptionTemplate;
+  F: private ValueFormat valueFormat;
+  F: public string Id => null;
+  F: public StatType StatType => StatType.SpecialCoinSpawnChance;
+  F: public Sprite Icon => null;
+  F: public string Title => null;
+  F: public string DescriptionTemplate => null;
+  M: public string GetDescription(float amount, bool isPercentage)
+  M: public string FormatValue(float amount, bool isPercentage)
+  M: private static string FormatNumber(float amount)
+  M: private static string Colorize(string text)
+
+======================================================================
+##### MilestoneRewardManager #####
+======================================================================
+  F: public class MilestoneRewardManager : MonoBehaviour
+  F: private const int LoopWindowSize = 5;
+  F: private const string RemoteConfigsKey = "Milestone_Configs";
+  [Header("Seviye \ufffdd\ufffdl Yap\ufffdland\ufffdrmalar\ufffd (\ufffdrn: 5'li Liste)")]
+  F: private List<StageMilestoneGroup> stageMilestoneList;
+  F: public static MilestoneRewardManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void ApplyRemoteConfigOverrides()
+  F: public List<MilestoneData> GetMilestonesForStage(int stageIndex)
+
+======================================================================
+##### PackManager #####
+======================================================================
+  F: public class PackManager : MonoBehaviour
+  F: public class PackButtonUI
+  F: public PackType packType;
+  F: public Button buyButton;
+  F: public TextMeshProUGUI packNameText;
+  F: public TextMeshProUGUI costText;
+  F: public Image packIconImage;
+  F: public GameObject activeBg;
+  F: public GameObject inactiveBg;
+  F: private const string RemoteConfigsKey = "Pack_Configs";
+  [Header("UI Paket Buton Bağlantıları")]
+  F: private List<PackButtonUI> packButtonUIList;
+  [Header("Paket Yapılandırmaları (ScriptableObjects)")]
+  F: private List<PackConfig> packConfigs;
+  [Header("Tüm Kart Havuzu")]
+  F: private List<BaseCardData> allAvailableCards;
+  F: private Dictionary<PackType, PackConfig> packConfigDict;
+  F: private readonly Dictionary<PackType, int> packOpenCounts;
+  F: public static PackManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void ApplyRemoteConfigOverrides()
+  M: private void Start()
+  M: private void SubscribeToGemChanges()
+  M: private void HandleGemsChanged(long newBalance)
+  M: private void OnEnable()
+  M: private void OnDisable()
+  M: private void HandleTabChanged(TabManager.Tab tab)
+  M: private void RefreshAffordability()
+  M: private void ApplyAffordabilityState(PackButtonUI slot, PackConfig config, bool canAfford)
+  M: private static bool IsTutorialFreePack(PackConfig config)
+  M: private void InitializeDictionary()
+  M: public void InitializePackUI()
+  M: public void BuyPackByName(string packTypeName)
+  M: public void BuyPack(PackType packType)
+  M: public bool GrantFreePack(PackType packType, string source = "reward", Action onClosed = null)
+  M: public bool ShowItemRewardPack(BaseCardData card, int count, PackType packType, Action onClosed, bool fromReward = false)
+  F: private PackOpenResult OpenPackInternal(PackConfig config, bool spendGems = true, int forceScriptedIndex = -1, bool fromReward = false)
+  M: private int GetOpenCount(PackType packType)
+  M: private void GrantScriptedCards(ScriptedPackOpen scripted, PackOpenResult result, PackType packType, int openIndex, bool fromReward = false)
+  M: public void CaptureSaveState(SaveData data)
+  M: public void ApplySaveState(SaveData data)
+  F: private BaseCardData PickCardForSlot(PackCardSlot slot, List<RarityDropRule> dropRules, HashSet<BaseCardData> usedCards)
+  F: private BaseCardData PickCardForFamily(CardFamily family, List<RarityDropRule> dropRules, HashSet<BaseCardData> usedCards)
+  M: private bool MatchesFamily(BaseCardData card, CardFamily family)
+  M: private bool IsCardEligibleForSlot(BaseCardData card)
+  F: private RarityDropRule PickWeightedRule(List<RarityDropRule> rules)
+  M: private void AnimateClickedButtonShake()
+  M: private bool IsCardEligibleForPack(BaseCardData card)
+  F: private List<BaseCardData> GetCardsByRarity(CardRarity rarity)
+  F: public PackConfig GetPackConfig(PackType packType)
+  F: public BaseCardData GetRandomEligibleCard()
+
+======================================================================
+##### CardInventoryManager #####
+======================================================================
+  F: public class CardInventoryManager : MonoBehaviour
+  F: private const string MachineAbilityConfigsKey = "MachineAbility_Configs";
+  F: private const string PadAbilityConfigsKey = "PadAbility_Configs";
+  F: private const string SpecialCoinAbilityConfigsKey = "SpecialCoinAbility_Configs";
+  [Header("Rarity Renk Ayarları")]
+  F: private Color commonColor;
+  F: private Color rareColor;
+  F: private Color epicColor;
+  F: private Color legendaryColor;
+  [Header("Tüm Oyundaki Kart Tanımları")]
+  F: private List<BaseCardData> allCardDatabase;
+  [Header("\ud83c\udfae INSPECTOR HİLE / TEST SİSTEMİ")]
+  [Tooltip("Hile uygulamak istediğin kartın ScriptableObject verisini buraya sürükle.")]
+  F: private BaseCardData targetCheatCard;
+  [Tooltip("Açılacak veya eklenecek kart miktarı (Unlock için en az 1 olmalı).")]
+  F: private int cheatAddAmount;
+  [Tooltip("Kartın başlangıç seviyesi (Doğrudan seviye vermek istersen).")]
+  F: private int cheatSetLevel;
+  F: private readonly Dictionary<string, BaseCardData> cardDatabaseDict;
+  F: private readonly Dictionary<string, CardSaveEntry> playerInventory;
+  F: private static Action m_CardsChanged;
+  F: public static CardInventoryManager Instance { get; private set; }
+  F: public IReadOnlyList<BaseCardData> AllCards => null;
+  F: public static event Action CardsChanged
+  M: private void Awake()
+  M: private void InitializeDatabase()
+  M: private void ApplyBaseCardOverrides(BaseCardData cardData, int rarityOverride, int isIapExclusiveOverride)
+  M: private void ApplyRemoteAbilityOverrides()
+  F: public Color GetRarityColor(CardRarity rarity)
+  M: public void AddCard(string cardId, int amount, bool fromReward = false)
+  M: public bool HasAnyCardOfCategory(CardCategory category)
+  M: private static string RewardedCardKey(CardCategory category)
+  M: public bool HasUnequippedRewardedCard(CardCategory category)
+  M: public bool HasEnoughCardsForUpgrade(string cardId)
+  M: public bool CanUpgradeCard(string cardId)
+  M: public bool HasAnyUpgradableCard()
+  M: public bool HasUpgradableCard(CardCategory category)
+  M: public bool TryUpgradeCard(string cardId)
+  F: public CardSaveEntry GetCardState(string cardId)
+  F: public BaseCardData GetCardData(string cardId)
+  F: public List<CardSaveEntry> GetSaveData()
+  M: public void LoadSaveData(List<CardSaveEntry> savedEntries)
+  M: public void Cheat_UnlockOrAddTargetCard()
+  M: public void Cheat_SetTargetCardLevel()
+  M: public void Cheat_UnlockAllCards()
+
+======================================================================
+##### EquipmentManager #####
+======================================================================
+  F: public class EquipmentManager : MonoBehaviour
+  [Header("Slots")]
+  F: private string[] specialCoinSlots;
+  F: private string equippedPadModeId;
+  F: private string equippedMachineId;
+  [Header("Slot Kilitleri (Slot 1 başlangıçta açık, diğerleri Gem ile açılır)")]
+  [Tooltip("Index = slot index. Slot 0 için değer kullanılmaz. Remote Config 'Economy_Configs' ile ezilir.")]
+  F: private long[] slotGemPrices;
+  F: private const string EconomyConfigsKey = "Economy_Configs";
+  F: private Action m_OnCoinSlotsChanged;
+  F: public static EquipmentManager Instance { get; private set; }
+  F: public int UnlockedCoinSlotCount { get; private set; }
+  F: public event Action OnCoinSlotsChanged
+  M: private void Awake()
+  M: private void ApplyRemoteOverrides()
+  M: public bool IsCoinSlotUnlocked(int index)
+  M: public bool CanPurchaseCoinSlot(int index)
+  M: public long GetCoinSlotPrice(int index)
+  M: public bool TryPurchaseCoinSlot(int index)
+  M: public void EquipSingleType(BaseCardData data)
+  M: public bool HasEmptyCoinSlot(out int index)
+  M: public void EquipCoinToSlot(string cardId, int slotIndex)
+  M: public void UnequipCoin(string cardId)
+  M: public bool IsEquipped(string cardId)
+  M: public string GetCoinInSlot(int index)
+  M: public string GetEquippedPadId()
+  M: public string GetEquippedMachineId()
+  F: public string[] GetSpecialCoinSlotsSaveData()
+  M: public void LoadSaveData(string[] coinSlots, string padId, string machineId, int unlockedSlotCount)
+
+======================================================================
+##### RewardManager #####
+======================================================================
+  F: public class RewardManager : MonoBehaviour
+  F: public struct RewardDisplayData
+  F: public RewardType type;
+  F: public Sprite defaultIcon;
+  F: public string displayName;
+  [Header("\ufffdd\ufffdl G\ufffdrselleri ve Bilgileri (Merkezi Set)")]
+  F: private List<RewardDisplayData> rewardDisplayList;
+  F: private Dictionary<RewardType, RewardDisplayData> displayDataDict;
+  F: public const string MilestoneSource = "milestone_progress";
+  F: public static RewardManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void InitializeDictionary()
+  F: public Sprite GetRewardIcon(RewardType type)
+  F: public Sprite GetRewardIcon(RewardItem rewardItem)
+  F: public Sprite GetRewardDisplayIcon(RewardItem rewardItem, bool revealed)
+  M: public static bool UsesPackPopup(RewardItem reward)
+  M: public string GetRewardName(RewardType type)
+  M: public static bool IsTutorialRewardSource(string source)
+  M: public void GiveReward(RewardItem reward, string source = "general", Transform flyOrigin = null, Vector3? flyWorldOrigin = null)
+  M: private void GiveItemReward(RewardItem reward, Transform flyOrigin, string source)
+  M: public void GiveRewardWithPopup(RewardItem reward, string source, Transform flyOrigin, Action onComplete)
+  M: private void FinishPopupReward(RewardItem reward, string source, Action onComplete)
+  F: private BaseCardData ResolveItemCard(RewardItem reward)
+  M: public void GiveReward(RewardType type, long amount = 1L, string source = "general")
+
+======================================================================
+##### AdBreakManager #####
+======================================================================
+  F: public class AdBreakManager : MonoBehaviour
+  F: private struct _003CRunBreakAsync_003Ed__37 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public AdBreakManager _003C_003E4__this;
+  F: private long _003Creward_003E5__2;
+  F: private float _003Cremaining_003E5__3;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private UniTask<Mobsmile.Ads.AdShowResult>.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private const string InterstitialRequestedEvent = "ad_interstitial_requested";
+  [Header("Zamanlama (Remote Config: Ad_Break_Configs ile override edilebilir)")]
+  [Tooltip("Reklamdan once Ad Break ekraninin geri sayim suresi.")]
+  F: public float countdownSeconds;
+  [Tooltip("Sahne acilisindan bu kadar sn sonra ilk Ad Break'e izin verilir.")]
+  F: public float sceneOpenDelaySeconds;
+  [Tooltip("Tutorial / RV popup gibi engeller kalktiktan sonra eklenen bekleme.")]
+  F: public float settleDelaySeconds;
+  [Tooltip("Sirayla uygulanan oduller: oyuncunun son ~60 sn'deki kazanc/sn'sinin kac saniyelik karsiligi verilecek (dizi sonunda basa doner).")]
+  F: public float[] rewardIncomeSeconds;
+  [Tooltip("Alt sinir: mevcut stage hedefinin yuzdesi (hizli ilerleyen/yeni acilan oyuncuda odul cok kucuk kalmasin). 0 = kapali.")]
+  F: public float minRewardStageGoalPercent;
+  [Tooltip("Gelir hesabi yapilamazsa (GameManager yok vb.) verilecek sabit alt odul.")]
+  F: public long minRewardFlat;
+  [Header("Davranis")]
+  [Tooltip("Reklam gosterilemezse (yuklu reklam yok, SDK hatasi) bir sonraki deneme icin beklenecek sure.")]
+  F: public float retryDelayAfterFailureSeconds;
+  [Tooltip("Sadece Play tab'indayken Ad Break baslar (Market/Pack/Upgrade ekranlari kesilmez).")]
+  F: public bool requirePlayTab;
+  [Header("UI")]
+  F: public AdBreakUI popupUI;
+  F: private readonly List<Func<bool>> extraBlockers;
+  F: private int rewardIndex;
+  F: private float holdUntilUnscaled;
+  F: private bool wasSettleBlocked;
+  F: private bool breakRunning;
+  F: private bool adInProgress;
+  F: private Action m_InterstitialShown;
+  F: public static AdBreakManager Instance { get; private set; }
+  F: public bool IsAdInProgress => false;
+  F: public bool IsBreakActive => false;
+  F: public event Action InterstitialShown
+  M: private void Awake()
+  M: private void OnDestroy()
+  M: private void ApplyRemoteOverrides()
+  M: public void RegisterBlocker(Func<bool> isBlocking)
+  M: public void InitializeFromLoad(SaveData data)
+  M: public void CaptureSaveState(SaveData data)
+  M: private void Update()
+  M: private bool IsSettleBlocked()
+  M: private bool IsHardBlocked()
+  M: private bool IsBlocked()
+  M: private UniTaskVoid RunBreakAsync()
+  M: private void CancelBreak()
+  M: private long ComputeReward()
+  M: private void GrantReward(long reward)
+
+======================================================================
+##### TutorialManager #####
+======================================================================
+  F: public class TutorialManager : MonoBehaviour
+  F: private sealed class _003C_003Ec__DisplayClass67_0
+  F: public bool clicked;
+  M: internal void _003CWaitForStepCompletion_003Eb__0()
+  F: private sealed class _003C_003Ec__DisplayClass67_1
+  F: public bool skipped;
+  M: internal void _003CWaitForStepCompletion_003Eb__1()
+  F: private sealed class _003CEvaluateNextFrame_003Ed__61 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public TutorialManager _003C_003E4__this;
+  F: public _003CEvaluateNextFrame_003Ed__61(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private sealed class _003CRemoveOverrideComponents_003Ed__74 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public GraphicRaycaster raycaster;
+  F: public Canvas canvas;
+  F: public GameObject owner;
+  F: public _003CRemoveOverrideComponents_003Ed__74(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private sealed class _003CRunSequence_003Ed__63 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public TutorialSequence seq;
+  F: public TutorialManager _003C_003E4__this;
+  F: private int _003Ci_003E5__2;
+  F: public _003CRunSequence_003Ed__63(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private sealed class _003CRunStep_003Ed__66 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public TutorialStep step;
+  F: public TutorialManager _003C_003E4__this;
+  F: public bool keepDimAfter;
+  F: private float _003Cwaited_003E5__2;
+  F: private bool _003Cwarned_003E5__3;
+  F: private bool _003Creleased_003E5__4;
+  F: public _003CRunStep_003Ed__66(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private sealed class _003CWaitForStepCompletion_003Ed__67 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public TutorialStep step;
+  F: public GameObject target;
+  F: private _003C_003Ec__DisplayClass67_0 _003C_003E8__1;
+  F: public TutorialManager _003C_003E4__this;
+  F: private _003C_003Ec__DisplayClass67_1 _003C_003E8__2;
+  F: private Button _003Cbutton_003E5__2;
+  F: private UnityAction _003ConClick_003E5__3;
+  F: private bool _003CuseButton_003E5__4;
+  F: private float _003Celapsed_003E5__5;
+  F: public _003CWaitForStepCompletion_003Ed__67(int _003C_003E1__state)
+  M: private bool MoveNext()
+  [Header("Katmanlar")]
+  F: private Canvas dimLayerCanvas;
+  F: private Canvas topLayerCanvas;
+  F: private int dimSortingOrder;
+  F: private int focusedTargetSortingOrder;
+  F: private int topSortingOrder;
+  [Header("Karartma")]
+  F: private CanvasGroup dimGroup;
+  [Tooltip("Karartma resmi. blockOtherInput acikken Raycast Target'i aktif olur.")]
+  F: private Graphic dimBlocker;
+  [Header("Efektler (TopLayer icinde)")]
+  F: private RectTransform focusFrame;
+  F: private RectTransform hand;
+  F: private RectTransform balloon;
+  F: private TMP_Text balloonText;
+  [Tooltip("Timer modundaki (bilgi) adimlarda gorunen ok butonu. TopLayer icinde olmali; basilinca adim erken biter.")]
+  F: private Button nextButton;
+  F: private Vector2 defaultBalloonAnchoredPos;
+  F: private bool centerBalloonHorizontally;
+  [Header("El - Tiklama Animasyonu")]
+  [Tooltip("Varsayilan durus noktasi (hedef merkezine gore, ekran uzayinda - rotasyondan etkilenmez). Adim basina ayrica TutorialStep.handOffset eklenir.")]
+  F: private Vector2 handOffset;
+  [Tooltip("Varsayilan el rotasyonu (derece, Z ekseni), parmak ucu (pivot) etrafinda doner. Geri cekilme yonu de buna baglidir. Adim basina TutorialStep.handRotat
+  F: private float handRotation;
+  [Tooltip("El her donguye bu kadar uzaktan baslar ve hedefe yaklasip 'basar'. Yon rotasyona gore otomatik: 0 = asagidan, 90 = sagdan, 180 = yukaridan, 270 = sold
+  F: private float handAwayDistance;
+  F: private float tapCycleDuration;
+  F: private float handPressScale;
+  [Tooltip("Opsiyonel: basma aninda hedefte genisleyip sonen (solan) halka (Image, TopLayer icinde).")]
+  F: private RectTransform tapRipple;
+  F: private float rippleMaxScale;
+  F: private float framePadding;
+  F: private float frameStartSize;
+  F: private float frameShrinkDuration;
+  [Tooltip("Acikken cerceve, daralma animasyonu bitince kapanir (sadece giriste gorunur). Focuslanan obje yine one cikmis kalir.")]
+  F: private bool hideFrameAfterShrink;
+  [Tooltip("Daralma bittikten sonra cercevenin ekranda kalma suresi (sn).")]
+  F: private float frameHoldAfterShrink;
+  [Header("Ayarlar")]
+  F: private float fadeDuration;
+  F: private float targetWaitWarnSeconds;
+  [Tooltip("Test icin: tum tutorial'lari atla.")]
+  F: private bool skipAllTutorials;
+  F: private readonly List<TutorialSequence> sequences;
+  F: private TutorialSequence activeSequence;
+  F: private Coroutine runRoutine;
+  F: private bool stepEventOccurred;
+  F: private TutorialEventType stepWaitingEvent;
+  F: private TutorialStep currentStep;
+  F: private GameObject currentTarget;
+  F: private float frameElapsed;
+  F: private float handStartTime;
+  F: private Canvas overrideCanvas;
+  F: private GraphicRaycaster overrideRaycaster;
+  F: private bool addedCanvas;
+  F: private bool addedRaycaster;
+  F: private bool prevOverrideSorting;
+  F: private int prevSortingOrder;
+  F: private const float PollInterval = 0.5f;
+  F: private float nextPollTime;
+  F: private const float TargetWaitBlockGraceSeconds = 1.5f;
+  F: public static TutorialManager Instance { get; private set; }
+  F: public bool IsRunning => false;
+  M: public void AbortActiveSequence()
+  M: public bool HasPendingTutorialForStage(int stageIndex)
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void OnDisable()
+  M: private void OnDestroy()
+  M: private void Start()
+  M: private void HandleEvent(TutorialEventType type, int value)
+  M: private void Update()
+  F: private IEnumerator EvaluateNextFrame()
+  M: private void EvaluateSequences()
+  F: private IEnumerator RunSequence(TutorialSequence seq)
+  M: private bool IsStepTargetUnavailable(TutorialStep step)
+  F: private IEnumerator RunStep(TutorialStep step, bool keepDimAfter)
+  F: private IEnumerator WaitForStepCompletion(TutorialStep step, GameObject target)
+  F: private GameObject ResolveTarget(TutorialStep step)
+  M: private void ShowStep(TutorialStep step, GameObject target)
+  M: private void LateUpdate()
+  M: private void AnimateHandTap(Vector3 center)
+  M: private void ApplyTargetOverride(GameObject target)
+  M: private void ClearTargetOverride()
+  F: private IEnumerator RemoveOverrideComponents(Canvas canvas, GraphicRaycaster raycaster, GameObject owner)
+  M: private static void RebuildParentLayout(GameObject obj)
+  M: private static void ScrollTargetIntoView(RectTransform target)
+  M: private void BeginInputBlock(TutorialStep step)
+  M: private void HideEffectsKeepDim()
+  M: private void HideVisuals(float duration)
+  M: private void HideVisualsImmediate()
+  M: private void SetLayersActive(bool active)
+  M: public void ResetAllProgress()
+
+======================================================================
+##### MinterMachineVisual #####
+======================================================================
+  F: public class MinterMachineVisual : MachineVisual
+  F: private sealed class BeltCoin
+  F: public Coin coin;
+  F: public float radius;
+  F: public Vector3 position;
+  F: public bool released;
+  F: public float releaseTime;
+  F: public int releaseFrame;
+  F: public Vector3 CurrentPosition => default;
+  F: private struct _003CProduceCoinAsync_003Ed__36 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public MinterMachineVisual _003C_003E4__this;
+  F: public Coin coin;
+  F: public CancellationToken cancellationToken;
+  F: private Transform _003CcoinTr_003E5__2;
+  F: private Rigidbody _003Crb_003E5__3;
+  F: private Collider _003Ccol_003E5__4;
+  F: private float _003Cradius_003E5__5;
+  F: private RigidbodyInterpolation _003CoriginalInterpolation_003E5__6;
+  F: private Vector3 _003CstartPos_003E5__7;
+  F: private Vector3 _003CendPos_003E5__8;
+  F: private Quaternion _003CstartRot_003E5__9;
+  F: private Quaternion _003CendRot_003E5__10;
+  F: private BeltCoin _003Centry_003E5__11;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  F: private float _003Cduration_003E5__12;
+  F: private float _003Ct_003E5__13;
+  F: private float _003CexitWait_003E5__14;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Uretimi (Standart Akis)")]
+  F: private Transform spawnStartPoint;
+  F: private Transform spawnEndPoint;
+  F: private float moveDuration;
+  F: private Ease moveEase;
+  F: private Vector3 releaseForce;
+  F: private bool rotateToEndPoint;
+  [Header("Conveyor Bant Kurallari")]
+  [Tooltip("Bant uzerindeki iki coin arasindaki minimum mesafe = coin capi * bu carpan. Coinlerin ic ice girmesini onler.")]
+  F: private float beltSpacingMultiplier;
+  [Tooltip("Cikis noktasi baska bir coinle doluyken en fazla bu kadar (sn) bekler, sonra yine de birakir.")]
+  F: private float maxExitWait;
+  [Tooltip("Cikis noktasini dolu saymak icin kontrol yaricapi = coin yaricapi * bu carpan.")]
+  F: private float exitCheckRadiusMultiplier;
+  [Header("Gorsel Punch & Particle")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  F: private float punchDuration;
+  [Header("Ilerleme Metni Settings")]
+  F: private TextMeshPro progressText;
+  F: private float textPunchStrength;
+  F: private Color normalTextColor;
+  F: private Color cashTextColor;
+  [Header("Cash Ability Settings")]
+  F: private Transform cashSpawnPoint;
+  F: private GameObject cashPrefab;
+  F: private Transform uiCashIconTransform;
+  F: private Camera mainCamera;
+  F: private float scatterRadius;
+  F: private float scatterDuration;
+  F: private float flyToUIDuration;
+  [Header("Audio & SFX")]
+  F: private AudioClip cashTriggerSFX;
+  F: private Vector3 originalVisualScale;
+  F: private Vector3 originalCashIconScale;
+  F: private int currentRequiredCount;
+  F: private readonly List<BeltCoin> beltCoins;
+  F: private static readonly Collider[] exitHits;
+  F: private int coinCounter;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void Start()
+  F: public override Vector3 GetSpawnOrigin()
+  M: private void PruneBelt()
+  M: public override bool CanAcceptNextCoin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private bool IsExitClear(Vector3 exitPos, float radius, Coin self)
+  M: private static float MeasureCoinRadius(Coin coin, Collider col)
+  M: public override void OnMachineActivated(MachineCardData data, int levelIndex, int savedCounter, bool isFreshActivation)
+  M: public override void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public override int CaptureCounterState()
+  M: public override void OnCoinSpawned(MachineCardData data, int levelIndex, Coin coin)
+  M: private static int GetRequiredN(MachineCardData data, int levelIndex)
+  M: private static int GetListValue(List<int> list, int idx, int fallback)
+  M: private static float GetListValue(List<float> list, int idx, float fallback)
+  M: public void UpdateProgressText(int current, int required)
+  M: public void PlayCashTrigger(int totalRewardAmount, int cashCount, int required)
+  M: private void SpawnAndAnimateCash(int totalRewardAmount, int cashCount)
+  M: private void AnimateSingleCash(Vector3 spawnOrigin, Quaternion spawnRotation, int amountToAdd)
+  F: private Vector3 GetTargetWorldPosition(Transform uiTarget, Vector3 depthReferenceWorldPoint)
+  M: private void PunchCashIconUI()
+  M: private void AddCurrencyToPlayer(int amount)
+  M: private void PlaySpawnJuice()
+
+======================================================================
+##### RefineryMachineVisual #####
+======================================================================
+  F: public class RefineryMachineVisual : MachineVisual
+  F: private struct _003CPlayZapMergeAsync_003Ed__57 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coinA;
+  F: public Coin coinB;
+  F: public RefineryMachineVisual _003C_003E4__this;
+  F: private Vector3 _003CbaseScale_003E5__2;
+  F: private Vector3 _003CstartA_003E5__3;
+  F: private Vector3 _003CstartB_003E5__4;
+  F: private Vector3 _003CliftCenter_003E5__5;
+  F: private float _003Celapsed_003E5__6;
+  F: private Vector3 _003CleftPos_003E5__7;
+  F: private Vector3 _003CrightPos_003E5__8;
+  F: private float _003CseparateElapsed_003E5__9;
+  F: private float _003CcollideElapsed_003E5__10;
+  F: private Cysharp.Threading.Tasks.YieldAwaitable.Awaiter _003C_003Eu__1;
+  M: private UniTask.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CRetractZapLinesAsync_003Ed__66 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public RefineryMachineVisual _003C_003E4__this;
+  F: public Vector3 mergePoint;
+  F: private Vector3 _003CoriginA_003E5__2;
+  F: private Vector3 _003CoriginB_003E5__3;
+  F: private float _003Celapsed_003E5__4;
+  F: private float _003Cduration_003E5__5;
+  F: private Cysharp.Threading.Tasks.YieldAwaitable.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CRunMergeCycleAsync_003Ed__54 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public RefineryMachineVisual _003C_003E4__this;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Spawn (Sadece Force)")]
+  F: private Transform spawnPoint;
+  F: private Vector3 releaseForce;
+  [Header("Gorsel Punch & Particle (Her Coin Spawn'inda)")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  F: private ParticleSystem spawnParticle;
+  [Header("Cift Spawn Sayaci - T1 (Geriye Sayar)")]
+  F: private TextMeshPro pairCountdownText;
+  F: private Color normalTextColor;
+  F: private Color bonusTextColor;
+  F: private float textPunchStrength;
+  F: private float pairHoldDuration;
+  F: private ParticleSystem pairBonusParticle;
+  F: private AudioClip pairBonusSFX;
+  [Header("Auto-Merge Sayaci - T2 (Geriye Sayar)")]
+  F: private TextMeshPro mergeCountdownText;
+  F: private Color mergingTextColor;
+  [Tooltip("Taramada merge edilebilecek bir cift bulunamazsa 'MERGING' yazisinin ekranda ne kadar kalacagi.")]
+  F: private float mergeEmptyHoldDuration;
+  [Header("Merge Kaldirma Animasyonu")]
+  F: private float liftHeight;
+  F: private float liftDuration;
+  F: private float zapRetractDuration;
+  [Header("Carpisma (Tutulduktan Sonra)")]
+  [Tooltip("Havada tutulurken coinlerin buyuyecegi COK KUCUK olcu carpani (hissiyat icin).")]
+  F: private float liftScaleAmount;
+  F: private float separationDistance;
+  F: private float separateDuration;
+  [Tooltip("Coinlerin birbirine hizlica carpmasi icin KISA tutulmali - Ease.InExpo ile birlikte 'gercekten hizli carpiyor' hissi verir.")]
+  F: private float collideDuration;
+  F: private ParticleSystem mergeCollisionParticle;
+  F: private AudioClip collisionSFX;
+  [Header("Zigzag ('Elektrik') Zap Hatlari")]
+  [Tooltip("Makinenin uzerindeki 2 sabit baslangic noktasi - hatlar buradan cikip coinlere kadar uzanir.")]
+  F: private Transform zapOriginA;
+  F: private Transform zapOriginB;
+  F: private LineRenderer lineRendererA;
+  F: private LineRenderer lineRendererB;
+  F: private int zapSegmentCount;
+  F: private float zapJitterAmount;
+  F: private float zapJitterSpeed;
+  F: private float zapLineZ;
+  [Tooltip("Zap hatlari aktifken (kaldirma basindan geri cekilme bitene kadar) TEK bir loop halinde calan sfx - 2 hat icin 2 ayri ses degil, paylasilan tek kaynak
+  F: private AudioSource zapLoopAudioSource;
+  F: private AudioClip zapLoopSFX;
+  F: private MachineCardData cachedData;
+  F: private int cachedLevelIndex;
+  F: private float pairRemainingTime;
+  F: private bool isPairHolding;
+  F: private float pairHoldTimer;
+  F: private float mergeRemainingTime;
+  F: private bool isMergeRunning;
+  M: private void Awake()
+  M: private void Update()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private void PlaySpawnJuice()
+  M: public override void OnDualTimerMachineActivated(MachineCardData data, int levelIndex, float savedTimer1, float savedTimer2, bool isFreshActivation)
+  M: public override void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public override void CaptureDualTimerState(out float timer1, out float timer2)
+  M: private void TickPairTimer()
+  M: private void TriggerPairBonus()
+  M: private void PlayPairBonusFeedback()
+  M: private void UpdatePairText(float remaining)
+  M: private void TickMergeTimer()
+  M: private UniTaskVoid RunMergeCycleAsync()
+  M: private void ShowMergingText()
+  M: private void UpdateMergeText(float remaining)
+  M: private UniTask PlayZapMergeAsync(Coin coinA, Coin coinB)
+  M: private static void DisablePhysics(Coin coin)
+  M: private void PlayMergeCollisionParticle(Vector3 position)
+  M: private void EnableZapLines()
+  M: private void DisableZapLines()
+  M: private void PlayZapLoopSfx()
+  M: private void StopZapLoopSfx()
+  M: private void UpdateZapLines(Vector3 endA, Vector3 endB)
+  M: private void SetZigzagLine(LineRenderer lr, Vector3 startPoint, Vector3 endPoint)
+  M: private UniTask RetractZapLinesAsync(Vector3 mergePoint)
+  F: private RigidbodyInterpolation PositionCoinAtSpawnPoint(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+  M: private static float GetPairIntervalT1(MachineCardData data, int levelIndex)
+  M: private static float GetMergeIntervalT2(MachineCardData data, int levelIndex)
+  M: private static int GetListValue(List<int> list, int idx, int fallback)
+  M: private static float GetListValue(List<float> list, int idx, float fallback)
+
+======================================================================
+##### DripMachineVisual #####
+======================================================================
+  F: public class DripMachineVisual : MachineVisual
+  F: private struct _003CPlayBonusParticleSequenceAsync_003Ed__30 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public DripMachineVisual _003C_003E4__this;
+  F: public int coinCount;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CPlayParticleRightThenDownAsync_003Ed__31 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public ParticleSystem particle;
+  F: public DripMachineVisual _003C_003E4__this;
+  F: private Vector3 _003CstartLocalPos_003E5__2;
+  F: private TaskAwaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CProduceCoinAsync_003Ed__27 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public DripMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: private RigidbodyInterpolation _003CoriginalInterpolation_003E5__2;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Spawn (Sadece Force)")]
+  F: private Transform spawnPoint;
+  F: private Vector3 releaseForce;
+  [Header("Gorsel Punch")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  [Header("Sure Metni (Geriye Sayar)")]
+  F: private TextMeshPro timerText;
+  F: private Color normalTextColor;
+  F: private Color bonusTextColor;
+  F: private float textPunchStrength;
+  [Header("Sure Mesh (Y Scale: 0 -> 1)")]
+  [Tooltip("Sure ilerledikce localScale.y'si 0'dan 1'e dolan mesh/transform.")]
+  F: private Transform fillMesh;
+  [Tooltip("Y scale 1'e ulastiktan sonra sifirlanmadan once ne kadar bekleyecegi (saniye).")]
+  F: private float fillHoldDuration;
+  [Header("Bonus Feedback (Echo'daki gibi bir his)")]
+  [Tooltip("Sahnede duran particle - T dolunca Play() edilip once SAGA sonra ASAGIYA (local uzayda) hareket eder, hareket bitince durur; ANCAK O ZAMAN ucretsiz co
+  F: private ParticleSystem bonusParticle;
+  [Tooltip("bonusParticle ile AYNI ANDA, kendi resting pozisyonundan AYNI sag+asagi hareketini yapan ikinci bir particle.")]
+  F: private ParticleSystem secondaryParticle;
+  F: private float particleRightDistance;
+  F: private float particleRightDuration;
+  F: private float particleDownDistance;
+  F: private float particleDownDuration;
+  F: private AudioClip bonusSFX;
+  F: private MachineCardData cachedData;
+  F: private int cachedLevelIndex;
+  F: private float remainingTime;
+  F: private bool isHolding;
+  F: private float holdTimer;
+  M: private void Update()
+  M: public override void OnTimerMachineActivated(MachineCardData data, int levelIndex, float savedTimer, bool isFreshActivation)
+  M: public override void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public override float CaptureTimerState()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private void TriggerBonus()
+  M: private void PlayBonusTextAndSfx()
+  M: private UniTaskVoid PlayBonusParticleSequenceAsync(int coinCount)
+  M: private UniTask PlayParticleRightThenDownAsync(ParticleSystem particle)
+  M: private void UpdateVisuals(float remaining, float t)
+  F: private RigidbodyInterpolation PositionCoinAtSpawnPoint(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+  M: private void PlaySpawnJuice()
+  M: private static float GetIntervalT(MachineCardData data, int levelIndex)
+  M: private static int GetListValue(List<int> list, int idx, int fallback)
+  M: private static float GetListValue(List<float> list, int idx, float fallback)
+
+======================================================================
+##### EchoMachineVisual #####
+======================================================================
+  F: public class EchoMachineVisual : MachineVisual
+  F: private struct _003CProduceCoinAsync_003Ed__38 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public EchoMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: private RigidbodyInterpolation _003CoriginalInterpolation_003E5__2;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  F: private TaskAwaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Pusher Settings")]
+  F: private Transform pusherArm;
+  F: private Vector3 pushLocalPos;
+  F: private float pushDelay;
+  F: private float pushDuration;
+  F: private float returnDuration;
+  [Header("Coin Points & Travel")]
+  F: private Transform spawnStartPoint;
+  F: private Transform spawnEndPoint;
+  F: private float coinTravelDuration;
+  F: private Ease coinTravelEase;
+  [Header("Coin Release Force")]
+  F: private Vector3 releaseForce;
+  [Header("Visual Juice (Punch & Particle)")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  F: private float punchDuration;
+  F: private ParticleSystem produceParticle;
+  F: private AudioClip produceSFX;
+  [Header("Skill Feedback (Bonus SFX & VFX)")]
+  F: private ParticleSystem skillParticle;
+  F: private AudioClip skillSFX;
+  [Header("Ilerleme Metni Settings")]
+  F: private TextMeshPro progressText;
+  F: private float textPunchStrength;
+  F: private Color normalTextColor;
+  F: private Color bonusTextColor;
+  F: private int defaultRequired;
+  F: private Vector3 idleLocalPos;
+  F: private Vector3 originalVisualScale;
+  F: private int currentRequiredCount;
+  F: private int mergeCounter;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: public void UpdateProgressText(int current, int required)
+  M: public void PlayCoinsTrigger(int count, int required)
+  M: private void PlaySkillEffects()
+  M: public override void OnMachineActivated(MachineCardData data, int levelIndex, int savedCounter, bool isFreshActivation)
+  M: public override void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public override int CaptureCounterState()
+  M: public override void OnMergePerformed(MachineCardData data, int levelIndex)
+  M: private static int GetRequiredN(MachineCardData data, int levelIndex)
+  M: private static int GetListValue(List<int> list, int idx, int fallback)
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private void PlaySpawnJuice()
+  F: private RigidbodyInterpolation PositionCoinAtStart(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+
+======================================================================
+##### TwinMachineVisual #####
+======================================================================
+  F: public class TwinMachineVisual : MachineVisual
+  F: private readonly struct StackedCoin
+  F: public readonly Coin coin;
+  F: public readonly RigidbodyInterpolation originalInterpolation;
+  M: public readonly UniTaskCompletionSource collectedSource;
+  M: public StackedCoin(Coin coin, RigidbodyInterpolation originalInterpolation, UniTaskCompletionSource collectedSource)
+  F: private readonly struct CarriedCoin
+  F: public readonly Coin coin;
+  F: public readonly Vector3 startPosition;
+  F: public readonly Vector3 worldOffset;
+  F: public CarriedCoin(Coin coin, Vector3 startPosition, Vector3 worldOffset)
+  F: private struct _003CDropCoinIntoStackAsync_003Ed__48 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder<RigidbodyInterpolation> _003C_003Et__builder;
+  F: public TwinMachineVisual _003C_003E4__this;
+  F: public Coin coin;
+  F: public CancellationToken cancellationToken;
+  F: private Vector3 _003CspawnPos_003E5__2;
+  F: private Vector3 _003CstackBase_003E5__3;
+  F: private Transform _003CcoinTr_003E5__4;
+  F: private Rigidbody _003Crb_003E5__5;
+  F: private RigidbodyInterpolation _003CoriginalInterpolation_003E5__6;
+  F: private float _003Celapsed_003E5__7;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CProduceCoinAsync_003Ed__47 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public TwinMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: private int _003Ccapacity_003E5__2;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private UniTask<RigidbodyInterpolation>.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CReleaseStackedCoinsAsync_003Ed__54 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public TwinMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: public List<StackedCoin> coinsToRelease;
+  F: private int _003Cepoch_003E5__2;
+  F: private int _003Ci_003E5__3;
+  M: private UniTask<bool>.Awaiter _003C_003Eu__1;
+  M: private UniTask.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CRunMagnetLoopAsync_003Ed__49 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public TwinMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: private int _003Cepoch_003E5__2;
+  F: private List<StackedCoin> _003CcoinsToRelease_003E5__3;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  F: private TaskAwaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Spawn Ayarları (Sol Taraf)")]
+  F: private Transform leftStackPoint;
+  [Tooltip("Coinin ilk belirdigi (yigindan yukarida duran) nokta - coin buradan yigindaki kendi sirasina dogru asagi duser. Atanmamissa leftStackPoint kullanilir 
+  F: private Transform coinSpawnPoint;
+  [Tooltip("Coin doğarken uygulanacak Euler rotasyonu (X, Y, Z).")]
+  F: private Vector3 coinSpawnRotation;
+  [Tooltip("Sol tarafta yığılırken her coin'in bir öncekine göre kayma miktarı.")]
+  F: private Vector3 stackOffsetPerCoin;
+  [Tooltip("Coin, spawn noktasindan yigindaki kendi sirasina bu surede duser - instant degil.")]
+  F: private float dropDuration;
+  F: private Ease dropEase;
+  [Tooltip("Sol tarafta aynı anda en fazla bu kadar coin bekleyebilir - doluyken magnet gelip alana kadar yeni coin spawn olmaz.")]
+  F: private int stackCapacity;
+  [Tooltip("Magnet coinleri topladiktan (yigini bosalttiktan) sonra yeni coinlerin spawn olmaya baslamasi icin gereken bekleme suresi.")]
+  F: private float postCollectionCooldown;
+  [Header("Magnet Hareketi (Local X Ekseni)")]
+  F: private Transform magnetTransform;
+  [Tooltip("Magnet'in coinleri almak için gideceği Local X pozisyonu (En Sol).")]
+  F: private float magnetTargetLocalX;
+  F: private float moveDuration;
+  F: private Ease moveEase;
+  [Header("Magnet Tutma/Taşıma Ayarları")]
+  [Tooltip("Magnet coinleri topladığında coinlerin bağlanacağı merkez nokta.")]
+  F: private Transform magnetHoldPoint;
+  [Tooltip("Magnet üzerinde coinlerin üst üste dizilme offseti.")]
+  F: private Vector3 magnetHoldOffsetPerCoin;
+  [Header("Coin Serbest Bırakma")]
+  F: private Vector3 releaseForce;
+  [Tooltip("Magnet geri döndüğünde coinlerin sırayla bırakılma gecikmesi.")]
+  F: private float releaseStagger;
+  [Header("Görsel Punch")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  F: private Vector3 originalPunchScale;
+  F: private bool isPunchScaleCaptured;
+  [Header("İlerleme Metni (Add Coin Sayacı)")]
+  F: private TextMeshPro progressText;
+  F: private float textPunchStrength;
+  F: private Color normalTextColor;
+  F: private Color bonusTextColor;
+  F: private int defaultRequired;
+  F: private Vector3 originalTextScale;
+  F: private bool isTextScaleCaptured;
+  [Header("Bonus Feedback")]
+  F: private ParticleSystem bonusParticle;
+  F: private AudioClip bonusSFX;
+  F: private readonly List<CarriedCoin> carriedCoins;
+  F: private float carryStartTime;
+  F: private const float carryGrabDuration = 0.1f;
+  F: private readonly List<StackedCoin> pendingStack;
+  F: private bool isMagnetBusy;
+  F: private int inFlightDrops;
+  F: private readonly List<Coin> fallingCoins;
+  F: private float nextSpawnGateTime;
+  F: private float magnetHomeLocalX;
+  F: private int addCoinCounter;
+  F: private int currentRequiredCount;
+  F: private int machineEpoch;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void OnDisable()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private UniTask<RigidbodyInterpolation> DropCoinIntoStackAsync(Coin coin, CancellationToken cancellationToken)
+  M: private UniTaskVoid RunMagnetLoopAsync(CancellationToken cancellationToken)
+  M: private void ResolveAll(List<StackedCoin> coins)
+  M: private void LateUpdate()
+  M: private void UpdateCarriedCoins()
+  M: private void StopCarrying(Coin coin)
+  M: private UniTask ReleaseStackedCoinsAsync(List<StackedCoin> coinsToRelease, CancellationToken cancellationToken)
+  M: private void ReleaseSingleCoin(StackedCoin stacked)
+  M: private void PlaySpawnJuice()
+  M: public override void OnMachineActivated(MachineCardData data, int levelIndex, int savedCounter, bool isFreshActivation)
+  M: public override void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public override int CaptureCounterState()
+  M: public override int ResolveAddCoinBonusCount(MachineCardData data, int levelIndex)
+  M: public void UpdateProgressText(int current, int required)
+  M: private void PlayBonusFeedback(int required)
+  M: private static int GetRequiredN(MachineCardData data, int levelIndex)
+  M: private static int GetListValue(List<int> list, int idx, int fallback)
+
+======================================================================
+##### DuetMachineVisual #####
+======================================================================
+  F: public class DuetMachineVisual : MachineVisual
+  F: private struct _003CPlayDuplicateVfxSequenceAsync_003Ed__34 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskVoidMethodBuilder _003C_003Et__builder;
+  F: public DuetMachineVisual _003C_003E4__this;
+  F: private TaskAwaiter _003C_003Eu__1;
+  M: private UniTask.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CProduceCoinAsync_003Ed__32 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public DuetMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Spawn (Sadece Force)")]
+  F: private Transform spawnPoint;
+  F: private Vector3 releaseForce;
+  [Header("Minigun Kafa Donusu (Local X Ekseni)")]
+  [Tooltip("Local X ekseni etrafinda donen kafa/namlu.")]
+  F: private Transform headTransform;
+  F: private float rotationSpeed;
+  F: private float spinUpDuration;
+  F: private float spinDownDuration;
+  [Tooltip("Son coin uretiminden sonra, SpawnInterval'in bu katindan fazla yeni istek gelmezse kafa yavaslayip durur.")]
+  F: private float idleGraceMultiplier;
+  [Header("Gorsel Punch")]
+  F: private Transform visualToPunch;
+  F: private float baseScale;
+  F: private float punchAmount;
+  [Header("Donus SFX (Loop, Hiza Gore Volume)")]
+  [Tooltip("Kafa donerken (speedFraction > 0) loop halinde calar; durunca (speedFraction 0'a ulasinca) durur.")]
+  F: private AudioSource spinLoopAudioSource;
+  F: private AudioClip spinLoopSFX;
+  [Tooltip("Hizlanma/yavaslama basinda (speedFraction dusukken) sesin baslayacagi/inecegi minimum volume.")]
+  F: private float minSpinVolume;
+  [Tooltip("Tam hizdayken (speedFraction = 1) sesin ulasacagi maksimum volume.")]
+  F: private float maxSpinVolume;
+  [Header("2. Special Coin VFX Sekansi")]
+  [Tooltip("Sahnede zaten duran particle - roll tutunca Play() edilir, sonra travelTargetLocalPosition'a hareket eder.")]
+  F: private ParticleSystem travelParticle;
+  [Tooltip("travelParticle'in hareket edecegi hedef LOCAL pozisyon (bu Transform'un local space'inde).")]
+  F: private Vector3 travelTargetLocalPosition;
+  F: private float travelDuration;
+  [Tooltip("travelParticle hedefe ulasinca Play() edilir - hemen ardindan 2. Special Coin gercekten spawn olur.")]
+  F: private ParticleSystem arrivalParticle;
+  [Tooltip("travelParticle HENUZ atanmamis olsa bile (Editor kurulumu tamamlanmadiysa) 2. Special Coin'in EN AZ bu kadar gecikmeyle spawn olmasini garanti eder - 
+  F: private float minDuplicateSpawnDelay;
+  F: private float speedFraction;
+  F: private float lastProduceTime;
+  F: private float warmUpReadyTime;
+  F: private float nextReleaseTime;
+  [Tooltip("Ardisik iki coin'in birakilmasi arasindaki minimum sure - ayni anda spawn olup carpismalarini onler.")]
+  F: private float releaseSpacing;
+  F: private Vector3 travelParticleStartLocalPosition;
+  F: private bool isPlayingDuplicateVfx;
+  M: private void Awake()
+  M: private void Start()
+  M: private void Update()
+  M: private void UpdateSpinLoopSfx()
+  M: private float GraceWindow()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: public override void OnSpecialCoinSpawned(MachineCardData data, int levelIndex)
+  M: private UniTaskVoid PlayDuplicateVfxSequenceAsync()
+  F: private RigidbodyInterpolation PositionCoinAtSpawnPoint(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+  M: private void PlaySpawnJuice()
+  M: private static float GetListValue(List<float> list, int idx, float fallback)
+
+======================================================================
+##### FountainMachineVisual #####
+======================================================================
+  F: public class FountainMachineVisual : MachineVisual
+  F: private struct _003CMoveToForcePointAsync_003Ed__17 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public FountainMachineVisual _003C_003E4__this;
+  F: public Coin coin;
+  F: private TaskAwaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CProduceCoinAsync_003Ed__16 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public Coin coin;
+  F: public FountainMachineVisual _003C_003E4__this;
+  F: public CancellationToken cancellationToken;
+  F: private RigidbodyInterpolation _003CoriginalInterpolation_003E5__2;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  [Header("Coin Spawn (2 Ayri Nokta)")]
+  [Tooltip("Coin ONCE burada belirir (rotasyonu da bu noktayla aynidir) ve spawnHoldDuration kadar burada kalir.")]
+  F: private Transform spawnPoint;
+  [Tooltip("spawnHoldDuration sonunda coin buraya tasinir, force da BURADA uygulanir.")]
+  F: private Transform forcePoint;
+  F: private float spawnHoldDuration;
+  F: private float moveDuration;
+  F: private Ease moveEase;
+  F: private Vector3 releaseForce;
+  [Header("Spawn Particle & SFX")]
+  F: private ParticleSystem spawnParticle;
+  F: private AudioClip spawnSFX;
+  [Header("Barrel Shake (Sadece Z Rotasyonu)")]
+  F: private Transform barrelTransform;
+  F: private float shakeDuration;
+  F: private float shakeStrength;
+  F: private int shakeVibrato;
+  F: private float shakeRandomness;
+  F: private Quaternion barrelRestLocalRotation;
+  M: private void Awake()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: private UniTask MoveToForcePointAsync(Coin coin)
+  M: private void PlaySpawnJuice()
+  F: private RigidbodyInterpolation PositionCoinAtSpawnPoint(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+  M: private void PlayBarrelShake()
+
+======================================================================
+##### BargainMachineVisual #####
+======================================================================
+  F: public class BargainMachineVisual : MachineVisual
+  [Header("Coin Spawn (Sadece Force)")]
+  F: private Transform spawnPoint;
+  F: private Vector3 releaseForce;
+  [Header("Gorsel Punch")]
+  F: private Transform visualToPunch;
+  F: private float punchAmount;
+  [Header("Roll Gorsel Feedback (2 Piston - Carpisma)")]
+  [Tooltip("Modeldeki sol piston. Roll BASARILI olursa biraz SOLA cekilir, sonra ana pozisyonuna donup carpar. Roll BASARISIZ olursa HICBIR SEY olmaz.")]
+  F: private Transform pistonA;
+  [Tooltip("Modeldeki sag piston. Roll BASARILI olursa biraz SAGA cekilir, sonra ana pozisyonuna donup carpar.")]
+  F: private Transform pistonB;
+  F: private float pullBackDistance;
+  F: private float pullBackDuration;
+  [Tooltip("Ana pozisyona geri donup carpma suresi - 'gercekten hizli carpiyor' hissi icin KISA tutulmali.")]
+  F: private float slamDuration;
+  F: private Ease pullBackEase;
+  F: private Ease slamEase;
+  [Tooltip("Sahnede zaten duran particle - pistonlar carpinca (ana pozisyona ulasinca) sadece Play() edilir.")]
+  F: private ParticleSystem collisionParticle;
+  [Header("Roll SFX")]
+  [Tooltip("Roll atilirken (sonuc belirmeden once) calan ses.")]
+  F: private AudioClip rollSFX;
+  [Tooltip("Pistonlar carpinca (roll basarili oldugunda) calan ses.")]
+  F: private AudioClip rollWinSFX;
+  F: private Vector3 pistonARestLocalPosition;
+  F: private Vector3 pistonBRestLocalPosition;
+  F: private bool freeMergePending;
+  M: private void Awake()
+  F: public override Vector3 GetSpawnOrigin()
+  M: public override UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken)
+  M: public override void OnFlagMachineActivated(MachineCardData data, int levelIndex, bool savedFlag, bool isFreshActivation)
+  M: public override bool CaptureFlagState()
+  M: public override bool HasPendingFreeMerge()
+  M: public override void ConsumeFreeMerge()
+  M: public override void OnMergePerformed(MachineCardData data, int levelIndex)
+  M: private void PlayCollisionAnimation()
+  M: private void PlayCollisionParticle()
+  M: private void ResetPistonPositions()
+  F: private RigidbodyInterpolation PositionCoinAtSpawnPoint(Coin coin)
+  M: private void ApplyReleaseForce(Coin coin, RigidbodyInterpolation originalInterpolation)
+  M: private void PlaySpawnJuice()
+  M: private static float GetListValue(List<float> list, int idx, float fallback)
+
+======================================================================
+##### HitStopManager #####
+======================================================================
+  F: public class HitStopManager : MonoBehaviour
+  F: private sealed class _003CRoutine_HitStop_003Ed__9 : IEnumerator<object>, IEnumerator, IDisposable
+  F: private int _003C_003E1__state;
+  F: private object _003C_003E2__current;
+  F: public float timeScale;
+  F: public float duration;
+  F: public HitStopManager _003C_003E4__this;
+  F: public _003CRoutine_HitStop_003Ed__9(int _003C_003E1__state)
+  M: private bool MoveNext()
+  F: private Coroutine activeRoutine;
+  F: private float preHitStopTimeScale;
+  F: public static HitStopManager Instance { get; private set; }
+  M: private static void Bootstrap()
+  M: private void Awake()
+  M: public void RequestHitStop(float duration, float timeScale = 0f)
+  F: private IEnumerator Routine_HitStop(float duration, float timeScale)
+
+======================================================================
+##### PolygonOrbit #####
+======================================================================
+  F: public class PolygonOrbit : MonoBehaviour
+  F: public Transform target;
+  F: public float distance;
+  F: public float xSpeed;
+  F: public float ySpeed;
+  F: public float yMinLimit;
+  F: public float yMaxLimit;
+  F: public float distanceMin;
+  F: public float distanceMax;
+  F: public float smoothTime;
+  F: private float rotationYAxis;
+  F: private float rotationXAxis;
+  F: private float velocityX;
+  F: private float velocityY;
+  M: private void Start()
+  M: private void LateUpdate()
+  M: public static float ClampAngle(float angle, float min, float max)
+
+======================================================================
+##### PadGatedBarrier #####
+======================================================================
+  F: public class PadGatedBarrier : MonoBehaviour
+  F: public class GatedBarrier
+  [Tooltip("Bariyer objesi (collider'li). Pad sayisi esige ulasinca SetActive(false) yapilir.")]
+  F: public GameObject barrier;
+  [Tooltip("Aktif pad sayisi bu degere ulasinca (>=) bu bariyer kapanir. Ornek: 4 = 4. pad acildiginda bariyer kaybolur.")]
+  F: public int hidePadCount;
+  [Tooltip("Her bariyerin kendi kapanma esigi vardir (ornek: biri 2. pad'de, biri 7. pad'de, biri 9. pad'de kapanir).")]
+  F: private List<GatedBarrier> barriers;
+  F: private GameObject barrier;
+  F: private int hidePadCount;
+  F: private Platform platform;
+  F: public List<GatedBarrier> Barriers => null;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void MakeTwoWay()
+  M: private static void MakeTwoWay(GameObject target)
+  M: public bool Controls(Transform target)
+  M: private static bool IsSameOrChild(Transform target, GameObject root)
+  M: public void MigrateLegacy()
+  M: public void Refresh()
+  M: private static void Apply(GameObject target, int hideAt, int activePads)
+  M: private int CountActivePads()
+
+======================================================================
+##### GemDeliveryReceiver #####
+======================================================================
+  F: public sealed class GemDeliveryReceiver : MonoBehaviour
+  F: private ItemDefinition _gemItem;
+  F: private IapChannel _channel;
+  F: public ItemDefinition Item => null;
+  M: private void Awake()
+  M: private void OnEnable()
+  M: private void OnDisable()
+  M: private void OnDelivered(IapDelivery delivery)
+
+======================================================================
+##### BoosterWheel #####
+======================================================================
+  F: public class BoosterWheel : MonoBehaviour
+  F: public enum SpinDirection
+  [Header("Donus")]
+  F: private SpinDirection direction;
+  [Tooltip("Derece / saniye. Sabit deger: tum seviyelerde bu prefab degeri kullanilir.")]
+  F: private float rotationSpeed;
+  [Tooltip("Donus ekseni (local). Oyun Z'si sabit oldugu icin varsayilan Z.")]
+  F: private Vector3 localAxis;
+  [Header("Firlatma")]
+  [Tooltip("Coin'in carktan cikis hizi.")]
+  F: private float launchSpeed;
+  [Tooltip("Teget yone eklenen dis (normal) bilesen orani. 0 = tam teget.")]
+  F: private float outwardBlend;
+  F: private float spinTorque;
+  [Header("Hit Feedback")]
+  F: private GameObject hitVfxPrefab;
+  F: private AudioClip hitClip;
+  F: private float hitClipVolume;
+  F: private float hitCooldown;
+  F: private Rigidbody body;
+  F: private float lastHitTime;
+  F: private float SignedSpeed => 0f;
+  M: private void Awake()
+  M: public void Configure(LevelObjectConfig config)
+  M: private void FixedUpdate()
+  M: private void OnCollisionEnter(Collision collision)
+  M: private void PlayHit(Vector3 point)
+
+======================================================================
+##### MachineVisual #####
+======================================================================
+  F: public abstract class MachineVisual : MonoBehaviour
+  [Header("Makine Tipi")]
+  [Tooltip("Bu gorselin equipment'ta hangi MachineType'a karsilik geldigi. Atanmamis/varsayilan birakilirsa NormalMachine sayilir.")]
+  F: private MachineType machineType;
+  [Header("Spawn Araligi")]
+  F: private float spawnInterval;
+  F: public MachineType MachineType => MachineType.Minter;
+  F: public float SpawnInterval => 0f;
+  M: public virtual bool CanAcceptNextCoin()
+  M: public abstract UniTask ProduceCoinAsync(Coin coin, CancellationToken cancellationToken);
+  F: public virtual Vector3 GetSpawnOrigin()
+  M: public virtual void OnMachineActivated(MachineCardData data, int levelIndex, int savedCounter, bool isFreshActivation)
+  M: public virtual void OnLevelChanged(MachineCardData data, int levelIndex)
+  M: public virtual int CaptureCounterState()
+  M: public virtual void OnCoinSpawned(MachineCardData data, int levelIndex, Coin coin)
+  M: public virtual void OnMergePerformed(MachineCardData data, int levelIndex)
+  M: public virtual void OnTimerMachineActivated(MachineCardData data, int levelIndex, float savedTimer, bool isFreshActivation)
+  M: public virtual float CaptureTimerState()
+  M: public virtual void OnSpecialCoinSpawned(MachineCardData data, int levelIndex)
+  M: public virtual int ResolveAddCoinBonusCount(MachineCardData data, int levelIndex)
+  M: public virtual void OnFlagMachineActivated(MachineCardData data, int levelIndex, bool savedFlag, bool isFreshActivation)
+  M: public virtual bool CaptureFlagState()
+  M: public virtual bool HasPendingFreeMerge()
+  M: public virtual void ConsumeFreeMerge()
+  M: public virtual void OnDualTimerMachineActivated(MachineCardData data, int levelIndex, float savedTimer1, float savedTimer2, bool isFreshActivation)
+  M: public virtual void CaptureDualTimerState(out float timer1, out float timer2)
+
+======================================================================
+##### SafeManager #####
+======================================================================
+  F: public class SafeManager : MonoBehaviour
+  F: public static bool SafeSystemEnabled;
+  [Tooltip("Safe prefab'i + genel ayarlar (N, T, odul havuzu). Remote Config 'Safe_Configs' doluysa ayarlar onunla degisir.")]
+  F: private SafeConfigAsset config;
+  F: private SafeSettings settings;
+  F: private Safe activeSafe;
+  F: private int activePointIndex;
+  F: private int remainingHits;
+  F: private int safeStageIndex;
+  F: private bool opening;
+  F: private float spawnTimer;
+  F: private float lastHitTime;
+  F: private bool skipNextFrame;
+  F: private bool warnedMissingPrefab;
+  F: private bool warnedNoPoints;
+  F: private bool remoteOverrodeInterval;
+  F: public static SafeManager Instance { get; private set; }
+  M: private void Awake()
+  M: private void OnDestroy()
+  M: private void OnApplicationPause(bool paused)
+  M: private void LoadSettings()
+  M: public void OnStageLoadedFresh()
+  M: private void LogStageSummary()
+  M: public void OnStageLoadedFromSave(SaveData data)
+  M: public void CaptureSaveState(SaveData data)
+  M: private void Update()
+  M: public bool DebugSpawnSafe()
+  M: private void SpawnSafe(int pointIndex, int hits)
+  M: private void ClearActiveSafe()
+  M: public void RegisterHit(Safe safe)
+  M: private void Open(Safe safe)
+  F: private SafeRewardEntry RollReward()
+  M: private void PlayRewardVfx(SafeRewardEntry entry, Vector3 position)
+  M: private void GiveReward(SafeRewardEntry entry, Vector3 burstPosition)
+  M: private static void GiveCurrency(RewardType type, long amount, Vector3 burstPosition)
+
+======================================================================
+##### RewardItem #####
+======================================================================
+  F: public class RewardItem
+  F: public RewardType type;
+  F: public long amount;
+  F: public PackType packType;
+  F: public ItemSelectionMode itemSelectionMode;
+  F: public string cardId;
+  F: public StatType statType;
+  F: public bool isPercentage;
+  F: public RewardItem()
+  F: public RewardItem(RewardType type, long amount = 1L)
+
+======================================================================
+##### StatManager #####
+======================================================================
+  F: public class StatManager : MonoBehaviour
+  F: public class Stat
+  F: public float BaseValue;
+  F: public float BonusPercent;
+  F: public float BonusFlat;
+  F: public float CurrentValue => 0f;
+  F: public Stat(float value)
+  F: public struct StatDisplayData
+  F: public StatType type;
+  F: public Sprite icon;
+  F: public string title;
+  F: private const string EconomyConfigsKey = "Economy_Configs";
+  F: private static Action<StatType> m_StatChanged;
+  [Header("Stat Icons and Visual Definitions")]
+  F: private List<StatDisplayData> statDisplayList;
+  F: private readonly Dictionary<StatType, Stat> _stats;
+  F: private Dictionary<StatType, StatDisplayData> _displayDataDict;
+  F: private readonly Dictionary<StatType, UpgradeDefinition> _definitionsByStat;
+  F: private readonly Dictionary<string, UpgradeDefinition> _definitionsById;
+  F: public static StatManager Instance { get; private set; }
+  F: public static event Action<StatType> StatChanged
+  M: private void Awake()
+  M: private void InitializeBaseStats()
+  M: private float GetSpecialCoinSpawnChanceBase()
+  M: private void LoadUpgradeDefinitions()
+  F: public UpgradeDefinition GetDefinition(StatType type)
+  F: public UpgradeDefinition GetDefinition(string id)
+  M: private void InitializeDisplayData()
+  F: public Sprite GetStatIcon(StatType type)
+  M: public string GetStatTitle(StatType type)
+  M: public string GetStatDescription(StatType type, float amount, bool isPercentage)
+  M: public void ModifyStat(StatType type, float amount, bool isPercentage)
+  M: private void HandleStatSpecialCases(StatType type)
+  M: public float GetStat(StatType type)
+  F: public Stat GetStatInternal(StatType type)
+  M: public void RestoreSavedStat(StatType type, float baseVal, float percentVal, float flatVal)
+
+======================================================================
+##### LevelsRemoteConfigData #####
+======================================================================
+  F: public sealed class LevelsRemoteConfigData : RemoteConfigObject
+  F: private List<LevelConfig> levels;
+  F: private List<int> loopLevels;
+
+======================================================================
+##### RemoteConfigManager #####
+======================================================================
+  F: public static class RemoteConfigManager
+  F: private struct _003CLoadAsync_003Ed__4 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public CancellationToken cancellationToken;
+  M: private UniTask.Awaiter _003C_003Eu__1;
+  M: private UniTask<bool>.Awaiter _003C_003Eu__2;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: private struct _003CUseStoredValuesAsync_003Ed__5 : IAsyncStateMachine
+  F: public int _003C_003E1__state;
+  M: public AsyncUniTaskMethodBuilder _003C_003Et__builder;
+  F: public CancellationToken cancellationToken;
+  M: private UniTask<bool>.Awaiter _003C_003Eu__1;
+  M: private void MoveNext()
+  M: private void SetStateMachine(IAsyncStateMachine stateMachine)
+  F: public static bool IsLoaded { get; private set; }
+  M: public static UniTask LoadAsync(CancellationToken cancellationToken = default(CancellationToken))
+  M: public static UniTask UseStoredValuesAsync(CancellationToken cancellationToken = default(CancellationToken))
+  M: public static void UseLocalValues()
+  M: public static string GetString(string key, string fallback = "")
+  M: public static long GetLong(string key, long fallback = 0L)
+  F: public static double GetDouble(string key, double fallback = 0.0)
+  M: public static bool GetBool(string key, bool fallback = false)
+  F: public static T GetJson<T>(string key, T fallback = default(T))
+
+======================================================================
+##### GameSaveService #####
+======================================================================
+  F: public class GameSaveService
+  F: private const string SAVE_KEY = "CoinGame_SaveData";
+  F: private const string BACKUP_KEY = "CoinGame_SaveData_Backup";
+  F: public bool HasSaveKey => false;
+  M: public void Save(SaveData data)
+  M: public void Delete()
+  F: public SaveData Load()
+  F: private static SaveData TryParse(string key, string label)
+
+======================================================================
+##### SaveCheats #####
+======================================================================
+  F: public sealed class SaveCheats
+  F: private const string SegmentName = "Save";
+  F: private const string DataCategory = "Save Data";
+  F: private const string DiagnosticsCategory = "Diagnostics";
+  F: private const string KeptNote = " Reloads the scene; gems, upgrade points and IAP records are kept.";
+  F: private const string None = "none";
+  F: public string LastWrite => null;
+  F: public string LastLoad => null;
+  F: public string SessionError => null;
+  F: public string PreviousSessionError => null;
+  M: private void DeleteAllSaveData()
+  M: private void DeleteLevelSave()
+  M: private void DeleteItemSave()
+  M: private void DeleteUpgradeTreeSave()
+  M: private void ResetTutorials()
+  M: private void ClearSaveErrors()
+  M: private static void DeleteSave(GameManager.DebugSaveScope scope)
+  M: private static string OrNone(string value)

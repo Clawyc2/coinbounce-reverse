@@ -1,0 +1,869 @@
+{
+ "total_levels": 100,
+ "loopLevels_raw_1based": [],
+ "loopLevels_zero_based": [],
+ "loop_count": 0,
+ "infinite_formula": "level = (stage < N) ? stage : loopLevels[(stage - N) % len(loop)] - 1",
+ "levels_with_objects": 8,
+ "total_objects": 11,
+ "object_type_names": [
+  "BoosterL",
+  "BoosterR",
+  "Left",
+  "LeftTop",
+  "New Booster Wheel",
+  "Right",
+  "RightTop"
+ ],
+ "safePoints_total": 158,
+ "safePoints_minmax": [
+  0,
+  15
+ ],
+ "backgrounds_used": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  11,
+  13,
+  15,
+  16,
+  17,
+  18,
+  21,
+  23,
+  25,
+  28
+ ],
+ "prefabIndexes_used": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99
+ ],
+ "platformPresets": 0,
+ "platformSafePresets": 0,
+ "levels": [
+  {
+   "prefabIndex": 0,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 15,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 1,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 9,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 2,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 11,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 3,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 8,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 4,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 10,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 5,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 5,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 6,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 6,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 7,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 3,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 8,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 9,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 10,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 5,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 11,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 6,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 13,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 14,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 5,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 15,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 16,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 6,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 17,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 19,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 6,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 22,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 23,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 24,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 4,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 25,
+   "backgroundIndex": 2,
+   "objects": 2,
+   "safePoints": 6,
+   "objectNames": [
+    "Left",
+    "Right"
+   ]
+  },
+  {
+   "prefabIndex": 26,
+   "backgroundIndex": 8,
+   "objects": 2,
+   "safePoints": 4,
+   "objectNames": [
+    "LeftTop",
+    "RightTop"
+   ]
+  },
+  {
+   "prefabIndex": 27,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 6,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 28,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 7,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 29,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 8,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 30,
+   "backgroundIndex": 5,
+   "objects": 1,
+   "safePoints": 0,
+   "objectNames": [
+    "New Booster Wheel"
+   ]
+  },
+  {
+   "prefabIndex": 31,
+   "backgroundIndex": 2,
+   "objects": 1,
+   "safePoints": 0,
+   "objectNames": [
+    "New Booster Wheel"
+   ]
+  },
+  {
+   "prefabIndex": 32,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 33,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 34,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 35,
+   "backgroundIndex": 7,
+   "objects": 1,
+   "safePoints": 0,
+   "objectNames": [
+    "New Booster Wheel"
+   ]
+  },
+  {
+   "prefabIndex": 36,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 37,
+   "backgroundIndex": 7,
+   "objects": 1,
+   "safePoints": 0,
+   "objectNames": [
+    "New Booster Wheel"
+   ]
+  },
+  {
+   "prefabIndex": 38,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 39,
+   "backgroundIndex": 8,
+   "objects": 1,
+   "safePoints": 0,
+   "objectNames": [
+    "New Booster Wheel"
+   ]
+  },
+  {
+   "prefabIndex": 40,
+   "backgroundIndex": 1,
+   "objects": 2,
+   "safePoints": 0,
+   "objectNames": [
+    "BoosterL",
+    "BoosterR"
+   ]
+  },
+  {
+   "prefabIndex": 41,
+   "backgroundIndex": 1,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 42,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 43,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 44,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 45,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 46,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 47,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 48,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 49,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 50,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 51,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 52,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 53,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 54,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 55,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 56,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 57,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 58,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 59,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 60,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 61,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 62,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 63,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 64,
+   "backgroundIndex": 1,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 65,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 66,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 67,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 68,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 69,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 70,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 71,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 72,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 73,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 74,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 75,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 76,
+   "backgroundIndex": 17,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 77,
+   "backgroundIndex": 23,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 78,
+   "backgroundIndex": 18,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 79,
+   "backgroundIndex": 25,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 80,
+   "backgroundIndex": 11,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 81,
+   "backgroundIndex": 25,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 82,
+   "backgroundIndex": 21,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 83,
+   "backgroundIndex": 16,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 84,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 12,
+   "backgroundIndex": 8,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 18,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 20,
+   "backgroundIndex": 1,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 21,
+   "backgroundIndex": 2,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 85,
+   "backgroundIndex": 7,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 86,
+   "backgroundIndex": 4,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 87,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 88,
+   "backgroundIndex": 11,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 89,
+   "backgroundIndex": 16,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 90,
+   "backgroundIndex": 16,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 91,
+   "backgroundIndex": 28,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 92,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 93,
+   "backgroundIndex": 15,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 94,
+   "backgroundIndex": 3,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 95,
+   "backgroundIndex": 0,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 96,
+   "backgroundIndex": 21,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 97,
+   "backgroundIndex": 15,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 98,
+   "backgroundIndex": 13,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  },
+  {
+   "prefabIndex": 99,
+   "backgroundIndex": 6,
+   "objects": 0,
+   "safePoints": 0,
+   "objectNames": []
+  }
+ ]
+}
